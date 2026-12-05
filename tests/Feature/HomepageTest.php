@@ -10,7 +10,7 @@ test('homepage renders successfully and opens external links in a new tab', func
     $response->assertSee('href="https://sam.mediaselularindonesia.com/"', false);
     $response->assertSee('href="http://csa1.completeselular.com/owncloud/"', false);
     $response->assertSee('id="app-cloud-busdev"', false);
-    $response->assertSee('Cloud Busdev', false);
+    $response->assertSee('>Cloud<', false);
     $response->assertSee('href="https://n8n.completeselular.com/"', false);
     $response->assertSee('id="app-n8n"', false);
     $response->assertSee('>n8n<', false);
@@ -31,6 +31,38 @@ test('homepage renders successfully and opens external links in a new tab', func
         ->not->toMatch('/id="app-helpdesk"[^>]*data-local-only/');
     $response->assertSee('target="_blank"', false);
     $response->assertSee('rel="noopener noreferrer"', false);
+
+    $response->assertSee('href="https://gais.oceanspace.co.id/"', false);
+    $response->assertSee('id="app-gais"', false);
+    $response->assertSee('svg/gais.svg', false);
+    $response->assertSee('svg/helpdesk.svg', false);
+    $response->assertSee('svg/dnd.svg', false);
+    $response->assertSee('href="https://modul.oceanspace.co.id/"', false);
+    $response->assertSee('id="app-modul"', false);
+    $response->assertSee('svg/modul.svg', false);
+    $response->assertSee('href="https://ontime.oceanspace.co.id/"', false);
+    $response->assertSee('id="app-ontime"', false);
+    $response->assertSee('svg/ontime.svg', false);
+    $response->assertSee('href="https://scm-customer.oceanspace.co.id/"', false);
+    $response->assertSee('id="app-scm-customer"', false);
+    $response->assertSee('svg/scm-customer.svg', false);
+    $response->assertSee('href="https://scm-arsip.oceanspace.co.id/"', false);
+    $response->assertSee('svg/scm-arsip.svg', false);
+    $response->assertSee('href="https://wms.oceanspace.co.id/"', false);
+    $response->assertSee('id="app-wms"', false);
+    $response->assertSee('svg/wms.svg', false);
+    $response->assertSee('href="https://lms.oceanspace.co.id/"', false);
+    $response->assertSee('id="app-lms"', false);
+    $response->assertSee('svg/lms.svg', false);
+    $response->assertDontSee('sumo.completeselular.com', false);
+    $response->assertDontSee('shelf.completeselular.com', false);
+
+    expect(strpos($response->getContent(), 'id="app-exit-clearance"'))
+        ->toBeLessThan(strpos($response->getContent(), 'id="app-helpdesk"'));
+
+    $appOrder = ['ontime', 'lms', 'scm-customer', 'scm-arsip', 'iams', 'wms', 'sam', 'odoo', 'cloud-busdev'];
+    $positions = array_map(fn (string $key) => strpos($response->getContent(), 'id="app-'.$key.'"'), $appOrder);
+    expect($positions)->toBe(collect($positions)->sort()->values()->all());
 
     // Internal links should also be visible
     $response->assertSee('href="/form"', false);
