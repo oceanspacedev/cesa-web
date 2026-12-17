@@ -4,6 +4,7 @@ namespace Cesa\Waste\Livewire;
 
 use Cesa\Waste\Enums\WasteApprovalStatus;
 use Cesa\Waste\Enums\WasteReportStatus;
+use Cesa\Waste\Models\WasteEventLine;
 use Cesa\Waste\Services\WasteApprovalService;
 use Cesa\Waste\Services\WasteReportService;
 use Filament\Pages\SimplePage;
@@ -85,7 +86,7 @@ class PublicWasteApprovalPage extends SimplePage
             'lines'    => $event->lines->map(fn ($line): array => [
                 'item'     => $line->item_name,
                 'code'     => $line->item_code,
-                'quantity' => $line->quantity,
+                'quantity' => WasteEventLine::formatQuantity($line->quantity),
                 'unit'     => $line->unit,
                 'reason'   => filled($line->reason) ? $line->reason : $event->reason,
             ])->all(),

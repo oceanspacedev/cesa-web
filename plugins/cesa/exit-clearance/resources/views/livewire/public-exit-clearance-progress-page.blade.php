@@ -201,6 +201,14 @@
                                         {{ __('exit-clearance::livewire/public-exit-clearance-progress-page.process_time') }} {{ $approval['approved_at'] }}
                                     </p>
                                 @endif
+
+                                @if (! empty($approval['is_deleted']))
+                                    <p class="mt-3 rounded-md bg-red-50 px-3 py-2 text-xs text-red-700" data-testid="approval-flow-approver-deleted">
+                                        {{ filled($approval['deleted_by'] ?? null)
+                                            ? __('exit-clearance::livewire/public-exit-clearance-progress-page.approver_deleted_info', ['at' => $approval['deleted_at'] ?? '-', 'by' => $approval['deleted_by']])
+                                            : __('exit-clearance::livewire/public-exit-clearance-progress-page.approver_deleted_info_unknown', ['at' => $approval['deleted_at'] ?? '-']) }}
+                                    </p>
+                                @endif
                             </li>
                         @endforeach
                     </ol>

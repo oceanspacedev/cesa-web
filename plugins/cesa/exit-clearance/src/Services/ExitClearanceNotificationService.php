@@ -6,6 +6,7 @@ use Cesa\ExitClearance\Jobs\SendWhatsAppNotification;
 use Cesa\ExitClearance\Models\Approver;
 use Cesa\ExitClearance\Models\Request;
 use Cesa\ExitClearance\Notifications\ApprovalRequestNotification;
+use Cesa\ExitClearance\Notifications\RequestDeletedNotification;
 use Cesa\ExitClearance\Notifications\RequestStatusNotification;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
@@ -85,6 +86,52 @@ class ExitClearanceNotificationService
             $approver->phone,
             $this->buildApproverWhatsAppMessage($request, $approver, $actionUrl, $progressUrl)
         );
+    }
+
+    /**
+     * Tell approvers who still owe a decision that the request was deleted, so they stop looking for its approval link.
+     */
+    public function notifyPendingApproversOfDeletion(Request $request): int
+    {
+        if ($this->requestService->normalizeFormStatus($request->form_status) !== 'pending') {
+            return 0;
+        }
+
+        $request->loadMissing('approvers', 'department');
+
+        $pendingApprovers = $request->approvers->filter(
+            fn (Approver $approver): bool => $this->requestService->normalizeApprovalStatus($approver->pivot?->status) === ExitClearanceRequestService::APPROVAL_PENDING
+        );
+
+        $details = [
+            'uid'        => $request->form_uid,
+            'name'       => $request->name,
+            'department' => $request->department?->name,
+            'position'   => $request->position,
+            'deleted_by' => $request->deletedBy?->name,
+        ];
+
+        foreach ($pendingApprovers as $approver) {
+            if (! empty($approver->email) && config('exit-clearance.notifications.mail.enabled', true)) {
+                $notification = new RequestDeletedNotification($details, $approver->name, $approver->title);
+
+                $delaySeconds = app(MailThrottleService::class)->getDispatchDelaySeconds();
+
+                if ($delaySeconds > 0) {
+                    $notification->delay(now()->addSeconds($delaySeconds));
+                }
+
+                Notification::route('mail', $approver->email)
+                    ->notify($notification);
+            }
+
+            $this->sendWhatsApp(
+                $approver->phone,
+                $this->buildDeletedWhatsAppMessage($request, $approver)
+            );
+        }
+
+        return $pendingApprovers->count();
     }
 
     public function notifyRequester(Request $request, string $statusLabel): void
@@ -170,6 +217,27 @@ class ExitClearanceNotificationService
             '',
             '*'.__('exit-clearance::notifications.whatsapp.labels.approval_link').':*',
             $actionUrl,
+        ];
+
+        return implode("\n", $lines);
+    }
+
+    protected function buildDeletedWhatsAppMessage(Request $request, Approver $approver): string
+    {
+        $request->loadMissing('department');
+
+        $lines = [
+            '*📣 '.__('exit-clearance::notifications.whatsapp.deleted.heading', [
+                'uid' => $request->form_uid ?? '-',
+            ]).'*',
+            '',
+            '*'.__('exit-clearance::notifications.whatsapp.labels.requester_name').':* '.($request->name ?? '-'),
+            '*'.__('exit-clearance::notifications.whatsapp.labels.division').':* '.($request->department?->name ?? '-'),
+            '*'.__('exit-clearance::notifications.whatsapp.labels.approval_step').':* '.($approver->title ?? '-'),
+            '*'.__('exit-clearance::notifications.whatsapp.labels.approver_name').':* '.($approver->name ?? '-'),
+            '*'.__('exit-clearance::notifications.whatsapp.labels.deleted_by').':* '.($request->deletedBy?->name ?? '-'),
+            '',
+            __('exit-clearance::notifications.whatsapp.deleted.note'),
         ];
 
         return implode("\n", $lines);

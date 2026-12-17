@@ -495,6 +495,12 @@ class RequestResource extends ExitClearanceResource
                                                         ->icon('heroicon-o-user')
                                                         ->placeholder('—')
                                                         ->color(fn (Get $get): string => $get('is_deleted') ? 'gray' : 'default'),
+                                                    TextEntry::make('deleted_info')
+                                                        ->hiddenLabel()
+                                                        ->icon('heroicon-o-trash')
+                                                        ->color('danger')
+                                                        ->visible(fn (Get $get): bool => (bool) $get('is_deleted'))
+                                                        ->columnSpanFull(),
                                                     TextEntry::make('status')
                                                         ->label(__('exit-clearance::filament/resources/request.infolist_fields.approver_status'))
                                                         ->icon('heroicon-o-check-circle')
@@ -714,11 +720,11 @@ class RequestResource extends ExitClearanceResource
     }
 
     /**
-     * @return array<int, array{title: string|null, name: string|null, status: string|null, approval_url: string, is_deleted: bool}>
+     * @return array<int, array{title: string|null, name: string|null, status: string|null, approval_url: string, is_deleted: bool, deleted_info: string|null}>
      */
     protected static function getApprovalFlowEntries(Request $record): array
     {
-        $record->loadMissing('approvers');
+        $record->loadMissing('approvers.deletedBy');
 
         $notificationService = app(ExitClearanceNotificationService::class);
 
@@ -730,6 +736,16 @@ class RequestResource extends ExitClearanceResource
                 'status'       => $approver->pivot?->status,
                 'approval_url' => $notificationService->buildApprovalUrl($record, $approver),
                 'is_deleted'   => $approver->trashed(),
+                'deleted_info' => match (true) {
+                    ! $approver->trashed()              => null,
+                    filled($approver->deletedBy?->name) => __('exit-clearance::filament/resources/request.infolist_fields.approver_deleted_info', [
+                        'at' => $approver->deleted_at?->format('Y-m-d H:i') ?? '-',
+                        'by' => $approver->deletedBy->name,
+                    ]),
+                    default => __('exit-clearance::filament/resources/request.infolist_fields.approver_deleted_info_unknown', [
+                        'at' => $approver->deleted_at?->format('Y-m-d H:i') ?? '-',
+                    ]),
+                },
             ])
             ->all();
     }

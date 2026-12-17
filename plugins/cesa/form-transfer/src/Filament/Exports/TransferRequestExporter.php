@@ -2,7 +2,9 @@
 
 namespace Cesa\FormTransfer\Filament\Exports;
 
+use Carbon\Carbon;
 use Carbon\CarbonInterface;
+use Cesa\FormTransfer\Enums\ApprovalStatus;
 use Cesa\FormTransfer\Enums\TransferRequestApprovalStatus;
 use Cesa\FormTransfer\Enums\TransferRequestRealizationStatus;
 use Cesa\FormTransfer\Enums\TransferRequestSubmissionStatus;
@@ -84,6 +86,15 @@ class TransferRequestExporter extends Exporter
             ExportColumn::make('approval_status')
                 ->label('Status Approver')
                 ->formatStateUsing(fn (mixed $state): string => static::formatApprovalStatus($state)),
+            ExportColumn::make('approver_names')
+                ->label('Nama Pengesah')
+                ->state(fn (TransferRequest $record): string => static::formatApprovalSteps($record, fn (array $approval): string => (string) ($approval['name'] ?? ''))),
+            ExportColumn::make('approver_statuses')
+                ->label('Status Pengesah')
+                ->state(fn (TransferRequest $record): string => static::formatApprovalSteps($record, fn (array $approval): string => static::formatApproverStatus($approval['status'] ?? null))),
+            ExportColumn::make('approver_noted_at')
+                ->label('Tercatat Pada')
+                ->state(fn (TransferRequest $record): string => static::formatApprovalSteps($record, fn (array $approval): string => static::formatApprovalTimestamp($approval['noted_at'] ?? null))),
         ];
     }
 
@@ -114,6 +125,54 @@ class TransferRequestExporter extends Exporter
             : TransferRequestApprovalStatus::tryFrom((string) $state);
 
         return $status?->getLabel() ?? ($state !== null ? (string) $state : '');
+    }
+
+    /**
+     * Render one line per approval step so multi-step workflows stay aligned across columns.
+     *
+     * @param  callable(array<string, mixed>): string  $formatter
+     */
+    protected static function formatApprovalSteps(TransferRequest $record, callable $formatter): string
+    {
+        $approvals = is_array($record->approvals) ? array_values(array_filter($record->approvals, 'is_array')) : [];
+
+        if ($approvals === []) {
+            return '';
+        }
+
+        $lines = [];
+
+        foreach ($approvals as $approval) {
+            $value = trim($formatter($approval));
+            $lines[] = count($approvals) > 1 ? (count($lines) + 1).'. '.($value !== '' ? $value : '-') : $value;
+        }
+
+        return implode("\n", $lines);
+    }
+
+    protected static function formatApproverStatus(mixed $state): string
+    {
+        $status = $state instanceof ApprovalStatus
+            ? $state
+            : ApprovalStatus::tryFrom((string) $state);
+
+        return $status?->getLabel() ?? ($state !== null ? (string) $state : '');
+    }
+
+    protected static function formatApprovalTimestamp(mixed $value): string
+    {
+        if (blank($value)) {
+            return '';
+        }
+
+        try {
+            return Carbon::parse((string) $value)
+                ->setTimezone(config('app.timezone'))
+                ->locale(app()->getLocale())
+                ->translatedFormat('d M Y H:i');
+        } catch (\Throwable) {
+            return (string) $value;
+        }
     }
 
     protected static function formatRealizationStatus(mixed $state): string

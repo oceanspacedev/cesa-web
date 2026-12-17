@@ -502,6 +502,11 @@ class TransferRequestResource extends FormTransferResource
                                                         ->formatStateUsing(fn ($state) => static::formatApproverStatusLabel($state))
                                                         ->badge()
                                                         ->color(fn ($state) => static::resolveApproverStatusColor($state)),
+                                                    TextEntry::make('noted_at')
+                                                        ->label(__('form-transfer::filament/resources/transfer-request/fields.approver_noted_at'))
+                                                        ->icon('heroicon-o-calendar-days')
+                                                        ->dateTime('d M Y H:i')
+                                                        ->placeholder('—'),
                                                     TextEntry::make('task_id')
                                                         ->label(__('form-transfer::filament/resources/transfer-request/fields.approval_link'))
                                                         ->icon('heroicon-o-arrow-top-right-on-square')

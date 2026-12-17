@@ -384,9 +384,12 @@
                                                 <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset {{ $badgeColorClass }}">
                                                     {{ $approvalStatusLabel }}
                                                 </span>
-                                                @if (!empty($approval['acted_at']))
+                                                @php
+                                                    $approvalNotedAt = $approval['noted_at'] ?? ($approval['acted_at'] ?? null);
+                                                @endphp
+                                                @if (filled($approvalNotedAt))
                                                     <time class="mt-1 text-[11px] text-gray-400">
-                                                        {{ \Carbon\Carbon::parse($approval['acted_at'])->format('d M Y H:i') }}
+                                                        {{ \Carbon\Carbon::parse($approvalNotedAt)->setTimezone(config('app.timezone'))->locale(app()->getLocale())->translatedFormat('d M Y H:i') }}
                                                     </time>
                                                 @endif
                                             </div>

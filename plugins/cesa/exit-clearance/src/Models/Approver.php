@@ -4,8 +4,11 @@ namespace Cesa\ExitClearance\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Auth;
+use Webkul\Security\Models\User;
 use Webkul\Security\Traits\HasNullableCreator;
 
 class Approver extends Model
@@ -27,6 +30,37 @@ class Approver extends Model
         'updated_at' => 'datetime',
         'deleted_at' => 'datetime',
     ];
+
+    protected static function booted(): void
+    {
+        static::deleting(function (Approver $approver): void {
+            if ($approver->isForceDeleting() && $approver->trashed()) {
+                return;
+            }
+
+            $approver->recordDeletedBy();
+        });
+
+        static::restoring(function (Approver $approver): void {
+            if ($approver->hasCreatorColumn('deleted_by_id')) {
+                $approver->deleted_by_id = null;
+            }
+        });
+    }
+
+    public function deletedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'deleted_by_id')->withTrashed();
+    }
+
+    protected function recordDeletedBy(): void
+    {
+        if (! Auth::check() || ! $this->hasCreatorColumn('deleted_by_id')) {
+            return;
+        }
+
+        $this->forceFill(['deleted_by_id' => Auth::id()])->saveQuietly();
+    }
 
     protected function getAssignmentColumn(): ?string
     {

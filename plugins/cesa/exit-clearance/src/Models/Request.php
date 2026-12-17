@@ -3,14 +3,17 @@
 namespace Cesa\ExitClearance\Models;
 
 use Cesa\ExitClearance\Database\Factories\RequestFactory;
+use Cesa\ExitClearance\Services\ExitClearanceNotificationService;
 use Cesa\ExitClearance\Services\ExitClearanceRequestService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Webkul\Security\Models\User;
 use Webkul\Security\Traits\HasNullableCreator;
 use Webkul\Support\Models\Company;
 
@@ -97,6 +100,16 @@ class Request extends Model
             $request->deleteRemovedResignationLetterFile();
         });
 
+        static::deleting(function (Request $request): void {
+            if ($request->isForceDeleting() && $request->trashed()) {
+                return;
+            }
+
+            $request->recordDeletedBy();
+
+            app(ExitClearanceNotificationService::class)->notifyPendingApproversOfDeletion($request);
+        });
+
         static::forceDeleted(function (Request $request): void {
             $request->deleteManagedFile(
                 $request->normalizeManagedFilePath(
@@ -114,6 +127,20 @@ class Request extends Model
     public function department(): BelongsTo
     {
         return $this->belongsTo(Department::class, 'department_id')->withTrashed();
+    }
+
+    public function deletedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'deleted_by_id')->withTrashed();
+    }
+
+    protected function recordDeletedBy(): void
+    {
+        if (! Auth::check() || ! $this->hasCreatorColumn('deleted_by_id')) {
+            return;
+        }
+
+        $this->forceFill(['deleted_by_id' => Auth::id()])->saveQuietly();
     }
 
     protected function getAssignmentColumn(): ?string

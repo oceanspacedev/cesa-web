@@ -118,4 +118,23 @@ class PublicTransferProgressLookupTest extends FormTransferTestCase
         expect(substr_count($response->getContent(), 'x-data="{ expanded: true }"'))
             ->toBeGreaterThanOrEqual(2);
     }
+
+    public function test_public_progress_page_shows_when_each_approval_was_noted(): void
+    {
+        TransferRequest::factory()->create([
+            'status_response_id' => 'status-token-noted-at',
+            'approvals'          => [[
+                'label'    => 'Atasan',
+                'name'     => 'Angeline Setiadi',
+                'status'   => 'approved',
+                'task_id'  => 'task-noted-at',
+                'noted_at' => '2026-12-16T07:42:34Z',
+            ]],
+        ]);
+
+        $this->get('/transfer-requests/progress/status-token-noted-at')
+            ->assertOk()
+            ->assertSee('Angeline Setiadi')
+            ->assertSee('16 Des 2026 14:42');
+    }
 }

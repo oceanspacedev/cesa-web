@@ -2,6 +2,7 @@
 
 namespace Cesa\ExitClearance\Services;
 
+use Cesa\ExitClearance\Models\Approver;
 use Cesa\ExitClearance\Models\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -39,7 +40,9 @@ class ExitClearanceRequestService
             $request = Request::create($payload);
             $request->loadMissing('department.approvers');
 
-            $approvers = $request->department?->approvers ?? collect();
+            // Department::approvers() includes deleted approvers for history; a new request must only go to active ones.
+            $approvers = ($request->department?->approvers ?? collect())
+                ->reject(fn (Approver $approver): bool => $approver->trashed());
 
             if ($approvers->isNotEmpty()) {
                 $attachData = [];
@@ -181,11 +184,11 @@ class ExitClearanceRequestService
     }
 
     /**
-     * @return array<int, array{approver_id: int, name: string|null, email: string|null, title: string|null, status: string, notes: string|null, approved_at: string|null}>
+     * @return array<int, array{approver_id: int, name: string|null, email: string|null, title: string|null, status: string, notes: string|null, approved_at: string|null, is_deleted: bool, deleted_at: string|null, deleted_by: string|null}>
      */
     public function buildApprovals(Request $request): array
     {
-        $request->loadMissing('approvers');
+        $request->loadMissing('approvers.deletedBy');
 
         return $request->approvers->sortBy('id')->map(function ($approver): array {
             $approvedAt = null;
@@ -206,6 +209,9 @@ class ExitClearanceRequestService
                 'status'      => $this->normalizeApprovalStatus($approver->pivot?->status),
                 'notes'       => $approver->pivot?->notes,
                 'approved_at' => $approvedAt,
+                'is_deleted'  => $approver->trashed(),
+                'deleted_at'  => $approver->deleted_at?->format('Y-m-d H:i'),
+                'deleted_by'  => $approver->deletedBy?->name,
             ];
         })->values()->all();
     }

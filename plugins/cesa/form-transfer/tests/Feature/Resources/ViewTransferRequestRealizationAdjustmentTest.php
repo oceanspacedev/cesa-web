@@ -136,4 +136,24 @@ class ViewTransferRequestRealizationAdjustmentTest extends FormTransferTestCase
 
         $this->assertSame(0, $request->realizations()->count());
     }
+
+    public function test_view_page_shows_when_each_approval_was_noted(): void
+    {
+        app()->setLocale('id');
+
+        $request = TransferRequest::factory()->create([
+            'approvals' => [[
+                'label'       => 'Atasan',
+                'name'        => 'Angeline Setiadi',
+                'status'      => 'approved',
+                'task_id'     => 'task-duration',
+                'notified_at' => '2026-12-16T07:41:18Z',
+                'noted_at'    => '2026-12-16T07:42:34Z',
+            ]],
+        ]);
+
+        Livewire::test(ViewTransferRequest::class, ['record' => $request->getKey()])
+            ->assertSee('Tercatat Pada')
+            ->assertSee('16 Des 2026 14:42');
+    }
 }

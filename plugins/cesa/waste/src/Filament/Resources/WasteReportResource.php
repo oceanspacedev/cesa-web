@@ -351,11 +351,13 @@ class WasteReportResource extends Resource
                     TextEntry::make('pip_item_name')->label(__('waste::waste.fields.pip_item'))
                         ->visible(fn (mixed $state): bool => filled($state)),
                     TextEntry::make('pip_quantity')->label(__('waste::waste.fields.pip_quantity'))
+                        ->formatStateUsing(fn (mixed $state): string => WasteEventLine::formatQuantity($state))
                         ->visible(fn (mixed $state): bool => filled($state)),
                     RepeatableEntry::make('lines')->label(__('waste::waste.admin.items'))->schema([
                         TextEntry::make('item_name')->label('Barang'),
                         TextEntry::make('item_code')->label('Kode'),
-                        TextEntry::make('quantity')->label(__('waste::waste.fields.quantity')),
+                        TextEntry::make('quantity')->label(__('waste::waste.fields.quantity'))
+                            ->formatStateUsing(fn (mixed $state): string => WasteEventLine::formatQuantity($state)),
                         TextEntry::make('unit')->label('Satuan'),
                         TextEntry::make('reason')->label(__('waste::waste.fields.reason'))
                             ->state(fn (WasteEventLine $record): string => filled($record->reason) ? (string) $record->reason : (string) $record->event?->reason)

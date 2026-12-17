@@ -95,6 +95,15 @@ class ApproverResource extends ExitClearanceConfigurationResource
                     ->label(__('exit-clearance::filament/resources/approver.fields.title'))
                     ->searchable()
                     ->sortable(),
+                Tables\Columns\TextColumn::make('deleted_at')
+                    ->label(__('exit-clearance::filament/resources/approver.fields.deleted_at'))
+                    ->dateTime('Y-m-d H:i')
+                    ->sortable()
+                    ->visible(fn ($livewire = null): bool => static::isArchivedTab($livewire)),
+                Tables\Columns\TextColumn::make('deletedBy.name')
+                    ->label(__('exit-clearance::filament/resources/approver.fields.deleted_by'))
+                    ->placeholder(__('exit-clearance::filament/resources/approver.fields.deleted_by_unknown'))
+                    ->visible(fn ($livewire = null): bool => static::isArchivedTab($livewire)),
             ])
             ->recordActions([
                 EditAction::make()

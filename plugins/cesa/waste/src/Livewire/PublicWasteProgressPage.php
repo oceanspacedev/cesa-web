@@ -3,6 +3,7 @@
 namespace Cesa\Waste\Livewire;
 
 use Cesa\Waste\Enums\WasteReportStatus;
+use Cesa\Waste\Models\WasteEventLine;
 use Cesa\Waste\Services\WasteReportService;
 use Filament\Pages\SimplePage;
 
@@ -67,8 +68,6 @@ class PublicWasteProgressPage extends SimplePage
 
     protected function formatQuantity(mixed $quantity): string
     {
-        $normalized = rtrim(rtrim(number_format((float) $quantity, 4, '.', ''), '0'), '.');
-
-        return $normalized === '' ? '0' : $normalized;
+        return WasteEventLine::formatQuantity($quantity);
     }
 }

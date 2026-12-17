@@ -10,6 +10,7 @@ use Cesa\Waste\Filament\Resources\WasteReportResource\Pages\ViewWasteReport;
 use Cesa\Waste\Models\WasteBrand;
 use Cesa\Waste\Models\WasteCategory;
 use Cesa\Waste\Models\WasteEvent;
+use Cesa\Waste\Models\WasteEventLine;
 use Cesa\Waste\Models\WasteItem;
 use Cesa\Waste\Models\WasteOutlet;
 use Cesa\Waste\Models\WasteReport;
@@ -424,6 +425,8 @@ it('shows business report fields while keeping delivery diagnostics out of the r
     Livewire::test(ViewWasteReport::class, ['record' => $report->getKey()])
         ->assertSee($item->name)
         ->assertSee($pipItem->name)
+        ->assertDontSee('7.0000')
+        ->assertDontSee('2.5000')
         ->assertActionHidden('misApprove')
         ->assertDontSee('INTERNAL_PROVIDER_TRACE')
         ->assertDontSee('081299988877')
@@ -444,6 +447,16 @@ it('shows business report fields while keeping delivery diagnostics out of the r
 
     expect($delivery->fresh()->status)->toBe('pending');
 });
+
+it('formats stored quantities without trailing zeros', function (string $stored, string $expected): void {
+    expect(WasteEventLine::formatQuantity($stored))->toBe($expected);
+})->with([
+    ['1.0000', '1'],
+    ['2.5000', '2.5'],
+    ['0.1250', '0.125'],
+    ['10.0000', '10'],
+    ['0.0000', '0'],
+]);
 
 it('shows a plain reporter label for QA rows while keeping their source marker in the database', function (): void {
     Route::get('/_test/waste-reports', fn (): string => '')->name('filament.admin.resources.waste-reports.index');

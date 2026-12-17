@@ -26,6 +26,16 @@ class WasteEventLine extends Model
         ];
     }
 
+    /**
+     * Render a stored decimal quantity without trailing zeros, e.g. 1.0000 → 1 and 2.5000 → 2.5.
+     */
+    public static function formatQuantity(mixed $quantity): string
+    {
+        $normalized = rtrim(rtrim(number_format((float) $quantity, 4, '.', ''), '0'), '.');
+
+        return $normalized === '' || $normalized === '-0' ? '0' : $normalized;
+    }
+
     public function event(): BelongsTo
     {
         return $this->belongsTo(WasteEvent::class, 'event_id');

@@ -76,6 +76,43 @@ class ExitClearanceSubmissionTest extends ExitClearanceTestCase
         ]);
     }
 
+    public function test_create_public_request_skips_deleted_department_approvers(): void
+    {
+        $service = app(ExitClearanceRequestService::class);
+        $department = Department::factory()->create();
+
+        $activeApprover = Approver::query()->create([
+            'name'  => 'Active Auditor',
+            'email' => 'active.auditor@example.com',
+            'title' => 'Asst. Manager Audit',
+        ]);
+
+        $deletedApprover = Approver::query()->create([
+            'name'  => 'Former Auditor',
+            'email' => 'former.auditor@example.com',
+            'title' => 'Audit Coordinator',
+        ]);
+
+        $department->approvers()->sync([$activeApprover->id, $deletedApprover->id]);
+
+        $deletedApprover->delete();
+
+        $request = $service->createPublicRequest([
+            'department_id' => $department->id,
+            'name'          => 'Jane Doe',
+            'email'         => 'jane@example.com',
+        ]);
+
+        $this->assertDatabaseHas('exit_clearance_request_approver', [
+            'request_id'  => $request->id,
+            'approver_id' => $activeApprover->id,
+        ]);
+        $this->assertDatabaseMissing('exit_clearance_request_approver', [
+            'request_id'  => $request->id,
+            'approver_id' => $deletedApprover->id,
+        ]);
+    }
+
     public function test_create_public_request_keeps_creator_id_null_for_guest_submission(): void
     {
         $service = app(ExitClearanceRequestService::class);

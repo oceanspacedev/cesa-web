@@ -39,6 +39,10 @@ class PublicExitClearanceApprovalPage extends SimplePage
 
     public bool $actionTaken = false;
 
+    public bool $requestDeleted = false;
+
+    public bool $approverDeleted = false;
+
     public ?array $data = [];
 
     protected ExitClearanceRequestService $requestService;
@@ -60,10 +64,12 @@ class PublicExitClearanceApprovalPage extends SimplePage
         }
 
         $requestRecord = ExitClearanceRequest::query()
+            ->withTrashed()
             ->with(['approvers', 'company', 'department'])
             ->find($request);
 
-        $approverRecord = Approver::query()->find($approver);
+        // Deleted approvers still resolve so the page can explain who removed them and when, instead of a bare 404.
+        $approverRecord = Approver::query()->withTrashed()->find($approver);
 
         if (! $requestRecord || ! $approverRecord) {
             abort(404);
@@ -82,6 +88,18 @@ class PublicExitClearanceApprovalPage extends SimplePage
             'notes'       => $pivot->notes,
             'approved_at' => $pivot->approved_at,
         ];
+
+        if ($requestRecord->trashed()) {
+            $this->requestDeleted = true;
+
+            return;
+        }
+
+        if ($approverRecord->trashed()) {
+            $this->approverDeleted = true;
+
+            return;
+        }
 
         $this->summary = $this->requestService->buildCategorizedSummary($this->requestRecord);
         $this->approvals = $this->requestService->buildApprovals($this->requestRecord);
@@ -201,6 +219,10 @@ class PublicExitClearanceApprovalPage extends SimplePage
 
     public function isPendingApproval(): bool
     {
+        if ($this->requestRecord->trashed() || $this->approverRecord->trashed()) {
+            return false;
+        }
+
         $approvalStatus = $this->requestService->normalizeApprovalStatus($this->currentApproval['status'] ?? null);
         $formStatus = $this->requestService->normalizeFormStatus($this->requestRecord->form_status);
 

@@ -1,5 +1,88 @@
 <div class="min-h-screen bg-[#EFF6FF] py-8 px-4 sm:px-6 lg:px-8 font-sans antialiased">
     <div class="mx-auto max-w-2xl">
+        @if ($requestDeleted)
+            <div class="rounded-lg border-t-[10px] cesa-primary-border bg-white shadow-sm" data-testid="approval-request-deleted">
+                <div class="px-6 pt-5 pb-6">
+                    <h1 class="text-[32px] font-normal leading-tight text-gray-900">{{ __('exit-clearance::livewire/public-exit-clearance-approval-page.deleted_title') }}</h1>
+                    <p class="mt-2 text-sm text-gray-600">
+                        {{ __('exit-clearance::livewire/public-exit-clearance-approval-page.deleted_message') }}
+                    </p>
+                </div>
+                <div class="border-t border-gray-200 px-6 py-3">
+                    <div class="flex flex-wrap items-center gap-2 text-xs text-gray-600">
+                        <x-filament::badge color="danger" class="rounded-full px-3 py-1 text-xs font-medium">
+                            {{ __('exit-clearance::livewire/public-exit-clearance-approval-page.deleted_badge') }}
+                        </x-filament::badge>
+                        <span class="font-medium text-gray-900">{{ $requestRecord->name ?? '-' }}</span>
+                        @if (! empty($requestRecord->form_uid))
+                            <span class="text-gray-300">|</span>
+                            <span class="font-mono text-gray-400">{{ $requestRecord->form_uid }}</span>
+                        @endif
+                    </div>
+                    <dl class="mt-3 grid grid-cols-1 gap-2 text-xs text-gray-600 sm:grid-cols-2" data-testid="approval-request-deleted-by">
+                        <div>
+                            <dt class="font-semibold uppercase tracking-wider text-gray-500">{{ __('exit-clearance::livewire/public-exit-clearance-approval-page.deleted_by') }}</dt>
+                            <dd class="mt-0.5 text-sm font-medium text-gray-900">{{ $requestRecord->deletedBy?->name ?? __('exit-clearance::livewire/public-exit-clearance-approval-page.deleted_by_unknown') }}</dd>
+                        </div>
+                        <div>
+                            <dt class="font-semibold uppercase tracking-wider text-gray-500">{{ __('exit-clearance::livewire/public-exit-clearance-approval-page.deleted_at') }}</dt>
+                            <dd class="mt-0.5 text-sm font-medium text-gray-900">{{ $requestRecord->deleted_at?->format('Y-m-d H:i') ?? '-' }}</dd>
+                        </div>
+                    </dl>
+                </div>
+            </div>
+        @elseif ($approverDeleted)
+            @php
+                $deletedApproverStatus = \Cesa\ExitClearance\Enums\ApprovalStatus::tryFrom(strtolower($currentApproval['status'] ?? 'pending'));
+            @endphp
+            <div class="rounded-lg border-t-[10px] cesa-primary-border bg-white shadow-sm" data-testid="approval-approver-deleted">
+                <div class="px-6 pt-5 pb-6">
+                    <h1 class="text-[32px] font-normal leading-tight text-gray-900">{{ __('exit-clearance::livewire/public-exit-clearance-approval-page.approver_deleted_title') }}</h1>
+                    <p class="mt-2 text-sm text-gray-600">
+                        {{ __('exit-clearance::livewire/public-exit-clearance-approval-page.approver_deleted_message', ['name' => $approverRecord->name]) }}
+                    </p>
+                </div>
+                <div class="border-t border-gray-200 px-6 py-3">
+                    <div class="flex flex-wrap items-center gap-2 text-xs text-gray-600">
+                        <x-filament::badge color="danger" class="rounded-full px-3 py-1 text-xs font-medium">
+                            {{ __('exit-clearance::livewire/public-exit-clearance-approval-page.deleted_badge') }}
+                        </x-filament::badge>
+                        <span class="font-medium text-gray-900">{{ $approverRecord->name }}</span>
+                        @if (! empty($approverRecord->title))
+                            <span class="text-gray-300">|</span>
+                            <span class="text-gray-500">{{ $approverRecord->title }}</span>
+                        @endif
+                    </div>
+                    <dl class="mt-3 grid grid-cols-1 gap-2 text-xs text-gray-600 sm:grid-cols-2" data-testid="approval-approver-deleted-by">
+                        <div>
+                            <dt class="font-semibold uppercase tracking-wider text-gray-500">{{ __('exit-clearance::livewire/public-exit-clearance-approval-page.deleted_by') }}</dt>
+                            <dd class="mt-0.5 text-sm font-medium text-gray-900">{{ $approverRecord->deletedBy?->name ?? __('exit-clearance::livewire/public-exit-clearance-approval-page.deleted_by_unknown') }}</dd>
+                        </div>
+                        <div>
+                            <dt class="font-semibold uppercase tracking-wider text-gray-500">{{ __('exit-clearance::livewire/public-exit-clearance-approval-page.deleted_at') }}</dt>
+                            <dd class="mt-0.5 text-sm font-medium text-gray-900">{{ $approverRecord->deleted_at?->format('Y-m-d H:i') ?? '-' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="font-semibold uppercase tracking-wider text-gray-500">{{ __('exit-clearance::livewire/public-exit-clearance-approval-page.submission') }}</dt>
+                            <dd class="mt-0.5 text-sm font-medium text-gray-900">
+                                {{ $requestRecord->name ?? '-' }}
+                                @if (! empty($requestRecord->form_uid))
+                                    <span class="font-mono text-xs text-gray-400">({{ $requestRecord->form_uid }})</span>
+                                @endif
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="font-semibold uppercase tracking-wider text-gray-500">{{ __('exit-clearance::livewire/public-exit-clearance-approval-page.your_approval_status') }}</dt>
+                            <dd class="mt-1">
+                                <x-filament::badge :color="$deletedApproverStatus?->getColor() ?? 'gray'" class="w-fit rounded-full px-3 py-1 text-xs font-medium">
+                                    {{ $deletedApproverStatus?->getLabel() ?? ucfirst((string) ($currentApproval['status'] ?? '-')) }}
+                                </x-filament::badge>
+                            </dd>
+                        </div>
+                    </dl>
+                </div>
+            </div>
+        @else
         @php
             $formStatusValue = strtolower($statusLabel);
             $formStatusColor = match ($formStatusValue) {
@@ -195,6 +278,14 @@
                                         </x-filament::badge>
                                     </div>
 
+                                    @if (! empty($approval['is_deleted']))
+                                        <p class="col-span-2 rounded-md bg-red-50 px-3 py-2 text-xs leading-5 text-red-700" data-testid="approval-flow-approver-deleted">
+                                            {{ filled($approval['deleted_by'] ?? null)
+                                                ? __('exit-clearance::livewire/public-exit-clearance-approval-page.approver_deleted_info', ['at' => $approval['deleted_at'] ?? '-', 'by' => $approval['deleted_by']])
+                                                : __('exit-clearance::livewire/public-exit-clearance-approval-page.approver_deleted_info_unknown', ['at' => $approval['deleted_at'] ?? '-']) }}
+                                        </p>
+                                    @endif
+
                                     @if (! empty($processedAt))
                                         <p class="col-span-2 flex items-center justify-between gap-3 text-xs leading-5 text-gray-500">
                                             <span class="inline-flex items-center gap-1.5">
@@ -273,6 +364,7 @@
                 </div>
             @endif
         </div>
+        @endif
         <x-filament-actions::modals />
     </div>
 </div>
