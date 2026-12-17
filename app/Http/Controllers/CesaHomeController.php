@@ -51,6 +51,16 @@ class CesaHomeController extends Controller
             'always_show' => false,
         ],
         [
+            'key'         => 'odoo',
+            'name'        => 'Odoo MKLI',
+            'description' => 'Sistem ERP Odoo',
+            'url'         => 'http://30.30.30.39:8069/',
+            'color'       => 'purple',
+            'icon'        => 'odoo',
+            'always_show' => true,
+            'local_only'  => true,
+        ],
+        [
             'key'         => 'helpdesk',
             'name'        => 'Helpdesk',
             'description' => 'Tiket & dukungan internal',
@@ -148,16 +158,6 @@ class CesaHomeController extends Controller
             'color'       => 'orange',
             'icon'        => 'sam',
             'always_show' => true,
-        ],
-        [
-            'key'         => 'odoo',
-            'name'        => 'Odoo',
-            'description' => 'Sistem ERP Odoo',
-            'url'         => 'http://30.30.30.49:8069/',
-            'color'       => 'purple',
-            'icon'        => 'odoo',
-            'always_show' => true,
-            'local_only'  => true,
         ],
         [
             'key'         => 'cloud-busdev',

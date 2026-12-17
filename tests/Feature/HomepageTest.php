@@ -21,10 +21,12 @@ test('homepage renders successfully and opens external links in a new tab', func
     expect($response->getContent())->not->toMatch('/id="app-iams"[^>]*data-local-only/');
     expect($response->getContent())->not->toMatch('/id="app-n8n"[^>]*data-local-only/');
     expect($response->getContent())->not->toMatch('/id="app-cloud-busdev"[^>]*data-local-only/');
-    $response->assertSee('href="http://30.30.30.49:8069/"', false);
+    $response->assertSee('href="http://30.30.30.39:8069/"', false);
     $response->assertDontSee('https://odoo.completeselular.com/', false);
     $response->assertSee('id="app-odoo"', false);
-    $response->assertSee('Odoo hanya terbuka lewat jaringan WiFi kantor.', false);
+    $response->assertSee('Odoo MKLI hanya terbuka lewat jaringan WiFi kantor.', false);
+    $response->assertSee('>Odoo MKLI<', false);
+    $response->assertSee('>Buka Odoo MKLI<', false);
     expect($response->getContent())->toMatch('/\.local-network-dialog\s*\{[^}]*margin:\s*auto/s');
     expect($response->getContent())
         ->toMatch('/id="app-odoo"[^>]*data-local-only/')
@@ -60,7 +62,7 @@ test('homepage renders successfully and opens external links in a new tab', func
     expect(strpos($response->getContent(), 'id="app-exit-clearance"'))
         ->toBeLessThan(strpos($response->getContent(), 'id="app-helpdesk"'));
 
-    $appOrder = ['ontime', 'lms', 'scm-customer', 'scm-arsip', 'iams', 'wms', 'sam', 'odoo', 'cloud-busdev'];
+    $appOrder = ['exit-clearance', 'odoo', 'helpdesk', 'dnd', 'gais', 'modul', 'ontime', 'lms', 'scm-customer', 'scm-arsip', 'iams', 'wms', 'sam', 'cloud-busdev'];
     $positions = array_map(fn (string $key) => strpos($response->getContent(), 'id="app-'.$key.'"'), $appOrder);
     expect($positions)->toBe(collect($positions)->sort()->values()->all());
 

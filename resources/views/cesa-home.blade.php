@@ -418,10 +418,10 @@
 
     <dialog class="local-network-dialog" id="local-network-dialog" aria-labelledby="local-network-title">
         <h2 id="local-network-title">Harus di WiFi kantor</h2>
-        <p>Odoo hanya terbuka lewat jaringan WiFi kantor. Di luar jaringan itu, halaman ini tidak akan bisa diakses.</p>
+        <p>Odoo MKLI hanya terbuka lewat jaringan WiFi kantor. Di luar jaringan itu, halaman ini tidak akan bisa diakses.</p>
         <div class="local-network-actions">
             <button type="button" class="btn btn-ghost" id="local-network-cancel">Batal</button>
-            <button type="button" class="btn btn-primary" id="local-network-continue">Buka Odoo</button>
+            <button type="button" class="btn btn-primary" id="local-network-continue">Buka Odoo MKLI</button>
         </div>
     </dialog>
 
