@@ -2,6 +2,7 @@
 
 namespace Cesa\FormTransfer\Support;
 
+use App\Support\ManagedFileStorage;
 use Filament\Forms\Components\FileUpload;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
@@ -11,7 +12,7 @@ class TransferRequestAttachmentField
     {
         return FileUpload::make($name)
             ->label(__('form-transfer::filament/resources/transfer-request/fields.invoice'))
-            ->disk('local')
+            ->disk(fn (): string => ManagedFileStorage::uploadDisk())
             ->directory('form-transfer/invoices')
             ->visibility('private')
             ->multiple()
@@ -40,7 +41,7 @@ class TransferRequestAttachmentField
     {
         return FileUpload::make($name)
             ->label(__('form-transfer::filament/resources/transfer-request/fields.account_attachment'))
-            ->disk('local')
+            ->disk(fn (): string => ManagedFileStorage::uploadDisk())
             ->directory('form-transfer/account-attachments')
             ->visibility('private')
             ->multiple()
@@ -67,7 +68,7 @@ class TransferRequestAttachmentField
     {
         return FileUpload::make($name)
             ->label(__('form-transfer::filament/resources/transfer-request/fields.realization_proof'))
-            ->disk('local')
+            ->disk(fn (): string => ManagedFileStorage::uploadDisk())
             ->directory('form-transfer/realizations')
             ->visibility('private')
             ->downloadable()

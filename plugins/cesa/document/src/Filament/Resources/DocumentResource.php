@@ -2,6 +2,7 @@
 
 namespace Cesa\Document\Filament\Resources;
 
+use App\Support\ManagedFileStorage;
 use Cesa\Document\Filament\Resources\Document\Pages;
 use Cesa\Document\Filament\Resources\Document\Tables\DocumentTable;
 use Cesa\Document\Models\Document;
@@ -74,7 +75,7 @@ class DocumentResource extends Resource
                     ->schema([
                         Forms\Components\FileUpload::make('docx_path')
                             ->label(__('document::filament/resources/document.form.sections.content.fields.docx_file'))
-                            ->disk('local')
+                            ->disk(fn (): string => ManagedFileStorage::uploadDisk())
                             ->directory('documents')
                             ->openable()
                             ->downloadable()

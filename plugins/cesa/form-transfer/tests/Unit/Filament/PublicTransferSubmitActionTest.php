@@ -36,10 +36,12 @@ class PublicTransferSubmitActionTest extends FormTransferTestCase
         $this->assertNotContains('application/octet-stream', $accountAttachmentTypes);
     }
 
-    public function test_transfer_request_attachment_fields_use_local_disk(): void
+    public function test_transfer_request_attachment_fields_use_the_default_upload_disk(): void
     {
-        $this->assertSame('local', TransferRequestAttachmentField::makeInvoice()->getDiskName());
-        $this->assertSame('local', TransferRequestAttachmentField::makeAccountAttachment()->getDiskName());
-        $this->assertSame('local', TransferRequestAttachmentField::makeRealizationProof()->getDiskName());
+        config()->set('filament.default_filesystem_disk', 's3');
+
+        $this->assertSame('s3', TransferRequestAttachmentField::makeInvoice()->getDiskName());
+        $this->assertSame('s3', TransferRequestAttachmentField::makeAccountAttachment()->getDiskName());
+        $this->assertSame('s3', TransferRequestAttachmentField::makeRealizationProof()->getDiskName());
     }
 }

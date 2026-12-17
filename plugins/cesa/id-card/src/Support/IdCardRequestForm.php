@@ -2,6 +2,7 @@
 
 namespace Cesa\IdCard\Support;
 
+use App\Support\ManagedFileStorage;
 use Cesa\IdCard\Enums\BusinessEntity;
 use Cesa\IdCard\Enums\Position;
 use Cesa\IdCard\Models\IdCardRequest;
@@ -60,7 +61,7 @@ class IdCardRequestForm
                 ->required()
                 ->maxSize(5120)
                 ->maxFiles(1)
-                ->disk('local')
+                ->disk(fn (): string => ManagedFileStorage::uploadDisk())
                 ->directory('id-card/photos')
                 ->visibility('private')
                 ->fetchFileInformation(false)
@@ -94,11 +95,13 @@ class IdCardRequestForm
                         return null;
                     }
 
-                    $disk = Storage::disk('local');
+                    $diskName = ManagedFileStorage::diskContaining($file);
 
-                    if (! $disk->exists($file)) {
+                    if ($diskName === null) {
                         return null;
                     }
+
+                    $disk = Storage::disk($diskName);
 
                     return [
                         'name' => basename($file),

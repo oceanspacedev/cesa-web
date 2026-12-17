@@ -2,6 +2,7 @@
 
 namespace Cesa\IdCard\Models;
 
+use App\Support\ManagedFileStorage;
 use Cesa\IdCard\Database\Factories\IdCardRequestFactory;
 use Cesa\IdCard\Enums\BusinessEntity;
 use Cesa\IdCard\Enums\Position;
@@ -37,7 +38,11 @@ class IdCardRequest extends Model
     {
         static::forceDeleted(function (self $request): void {
             if (filled($request->photo) && str_starts_with($request->photo, 'id-card/photos/') && ! str_contains($request->photo, '..')) {
-                Storage::disk('local')->delete($request->photo);
+                $disk = ManagedFileStorage::diskContaining($request->photo);
+
+                if ($disk !== null) {
+                    Storage::disk($disk)->delete($request->photo);
+                }
             }
         });
     }

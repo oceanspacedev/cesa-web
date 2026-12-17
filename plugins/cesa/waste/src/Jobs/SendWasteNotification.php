@@ -3,6 +3,7 @@
 namespace Cesa\Waste\Jobs;
 
 use App\Services\WhatsApp\WagHubClient;
+use App\Support\ManagedFileStorage;
 use Cesa\Waste\Models\WasteEvidence;
 use Cesa\Waste\Models\WasteNotificationDelivery;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -104,10 +105,12 @@ class SendWasteNotification implements ShouldQueue
             default      => throw new RuntimeException('Format foto bukti tidak didukung WAG Hub.'),
         };
 
-        $disk = Storage::disk((string) config('waste.attachments.disk', 'local'));
-        if (! $disk->exists($evidence->path)) {
+        $diskName = ManagedFileStorage::diskContaining($evidence->path, (string) config('waste.attachments.disk', 'local'));
+        if ($diskName === null) {
             throw new RuntimeException('Foto bukti waste tidak ditemukan.');
         }
+
+        $disk = Storage::disk($diskName);
 
         $contents = $disk->get($evidence->path);
         if (! is_string($contents) || $contents === '') {

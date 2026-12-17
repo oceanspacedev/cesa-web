@@ -3,6 +3,7 @@
 namespace Cesa\IdCard\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Support\ManagedFileStorage;
 use Cesa\IdCard\Models\IdCardRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -19,9 +20,10 @@ class IdCardPhotoController extends Controller
         $path = $idCardRequest->photo;
         abort_unless(is_string($path) && str_starts_with($path, 'id-card/photos/'), 404);
         abort_if(str_contains($path, '..'), 404);
-        abort_unless(Storage::disk('local')->exists($path), 404);
+        $disk = ManagedFileStorage::diskContaining($path);
+        abort_if($disk === null, 404);
 
-        return Storage::disk('local')->response($path, null, [
+        return Storage::disk($disk)->response($path, null, [
             'Cache-Control'          => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
         ]);

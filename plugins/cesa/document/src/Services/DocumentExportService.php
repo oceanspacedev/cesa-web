@@ -2,6 +2,7 @@
 
 namespace Cesa\Document\Services;
 
+use App\Support\ManagedFileStorage;
 use Cesa\Document\Models\Document;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
@@ -32,11 +33,7 @@ class DocumentExportService
         $isDocx = (($document->source_type ?? 'html') === 'docx') && filled($document->docx_path);
 
         if ($isDocx) {
-            if (! Storage::disk('local')->exists((string) $document->docx_path)) {
-                throw new RuntimeException(__('document::filament/resources/document.messages.docx_missing'));
-            }
-
-            $absPath = Storage::disk('local')->path((string) $document->docx_path);
+            $absPath = $this->templatePath($document);
             $keys = $this->docx->extractPlaceholders($absPath);
             if (! empty($keys)) {
                 return $keys;
@@ -138,10 +135,7 @@ class DocumentExportService
     protected function renderSingle(Document $document, array $map, bool $isDocx, string $titleSlug, ?string $pattern = null): BinaryFileResponse
     {
         if ($isDocx) {
-            if (! Storage::disk('local')->exists((string) $document->docx_path)) {
-                throw new RuntimeException(__('document::filament/resources/document.messages.docx_missing'));
-            }
-            $absTpl = Storage::disk('local')->path((string) $document->docx_path);
+            $absTpl = $this->templatePath($document);
             $filledDocx = $this->docx->makeFilledDocx($absTpl, $map);
 
             $base = $this->makeBaseFileName($document, $map, $pattern, null);
@@ -178,16 +172,17 @@ class DocumentExportService
             throw new RuntimeException(__('document::filament/resources/document.messages.zip_failed'));
         }
 
+        $absTpl = $isDocx ? $this->findTemplatePath($document) : null;
+
         $idx = 1;
         foreach ($maps as $rowMap) {
             $base = $this->makeBaseFileName($document, $rowMap, $pattern, $idx);
             if ($isDocx) {
-                if (! Storage::disk('local')->exists((string) $document->docx_path)) {
+                if ($absTpl === null) {
                     $idx++;
 
                     continue;
                 }
-                $absTpl = Storage::disk('local')->path((string) $document->docx_path);
                 $filledDocx = $this->docx->makeFilledDocx($absTpl, $rowMap);
                 $zip->addFile($filledDocx, $base.'.docx');
             } else {
@@ -359,5 +354,22 @@ HTML
         }
 
         return $maps;
+    }
+
+    /**
+     * Local path of the DOCX template, downloading it from remote storage when needed.
+     */
+    protected function templatePath(Document $document): string
+    {
+        return $this->findTemplatePath($document)
+            ?? throw new RuntimeException(__('document::filament/resources/document.messages.docx_missing'));
+    }
+
+    protected function findTemplatePath(Document $document): ?string
+    {
+        $path = (string) $document->docx_path;
+        $disk = ManagedFileStorage::diskContaining($path);
+
+        return $disk === null ? null : ManagedFileStorage::localPath($disk, $path);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace Cesa\Waste\Http\Controllers;
 
+use App\Support\ManagedFileStorage;
 use Cesa\Waste\Models\WasteEvidence;
 use Cesa\Waste\Services\WasteReportService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -58,8 +59,9 @@ class WasteEvidenceController
 
     protected function response(WasteEvidence $evidence): Response
     {
-        $disk = Storage::disk(config('waste.attachments.disk', 'local'));
-        abort_unless($disk->exists($evidence->path), 404);
+        $diskName = ManagedFileStorage::diskContaining($evidence->path, (string) config('waste.attachments.disk', 'local'));
+        abort_if($diskName === null, 404);
+        $disk = Storage::disk($diskName);
 
         return response($disk->get($evidence->path), 200, [
             'Content-Type'        => $evidence->mime_type ?: 'application/octet-stream',
