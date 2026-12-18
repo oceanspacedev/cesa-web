@@ -2,9 +2,9 @@
 
 namespace Cesa\Helpdesk\Http\Resources;
 
+use App\Support\ManagedFileStorage;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\Storage;
 
 class TicketCommentResource extends JsonResource
 {
@@ -34,13 +34,12 @@ class TicketCommentResource extends JsonResource
     protected function mapAttachments(array $attachments): array
     {
         $disk = config('helpdesk.attachments.comment.disk');
-        $visibility = config('helpdesk.attachments.comment.visibility');
 
-        return array_values(array_map(function (string $path) use ($disk, $visibility): array {
+        return array_values(array_map(function (string $path) use ($disk): array {
             return [
                 'name' => basename($path),
                 'path' => $path,
-                'url'  => $visibility === 'public' ? Storage::disk($disk)->url($path) : null,
+                'url'  => ManagedFileStorage::url($path, $disk),
             ];
         }, $attachments));
     }

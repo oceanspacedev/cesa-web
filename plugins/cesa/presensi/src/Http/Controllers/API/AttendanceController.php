@@ -3,6 +3,7 @@
 namespace Cesa\Presensi\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Support\ManagedFileStorage;
 use Cesa\Presensi\Http\Requests\CheckInRequest;
 use Cesa\Presensi\Http\Requests\CheckOutRequest;
 use Cesa\Presensi\Models\Attendance;
@@ -117,7 +118,7 @@ class AttendanceController extends Controller
             return $locationResult;
         }
 
-        $photoPath = $request->file('photo')->store('presensi/photos', 'public');
+        $photoPath = ManagedFileStorage::store($request->file('photo'), 'presensi/photos');
 
         $attendance = Attendance::query()->create([
             'user_id'             => $user->id,
@@ -195,7 +196,7 @@ class AttendanceController extends Controller
             ], 422);
         }
 
-        $photoPath = $request->file('photo')->store('presensi/photos', 'public');
+        $photoPath = ManagedFileStorage::store($request->file('photo'), 'presensi/photos');
 
         $attendance->update([
             'end_latitude'   => $request->input('latitude'),

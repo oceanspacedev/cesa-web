@@ -3,6 +3,7 @@
 namespace Cesa\Presensi\Tests\Feature\Http\Controllers\API;
 
 use App\Models\User;
+use App\Support\ManagedFileStorage;
 use Cesa\Presensi\Models\Office;
 use Cesa\Presensi\Models\Overtime;
 use Cesa\Presensi\Models\Schedule;
@@ -17,7 +18,7 @@ class OvertimeControllerTest extends PresensiTestCase
 {
     public function test_store_rejects_invalid_attachment_types(): void
     {
-        Storage::fake('public');
+        Storage::fake(ManagedFileStorage::uploadDisk());
 
         $user = User::factory()->create();
         Sanctum::actingAs($user);
@@ -41,7 +42,7 @@ class OvertimeControllerTest extends PresensiTestCase
 
     public function test_store_accepts_supported_attachment_types(): void
     {
-        Storage::fake('public');
+        Storage::fake(ManagedFileStorage::uploadDisk());
 
         $user = User::factory()->create();
         Sanctum::actingAs($user);
@@ -61,7 +62,7 @@ class OvertimeControllerTest extends PresensiTestCase
         $overtime = Overtime::query()->sole();
 
         $this->assertNotNull($overtime->attachment);
-        Storage::disk('public')->assertExists($overtime->attachment);
+        Storage::disk(ManagedFileStorage::uploadDisk())->assertExists($overtime->attachment);
     }
 
     public function test_index_returns_latest_overtimes_first(): void

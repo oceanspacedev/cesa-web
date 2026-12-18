@@ -5,7 +5,6 @@ namespace Cesa\Document\Services;
 use App\Support\ManagedFileStorage;
 use Cesa\Document\Models\Document;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\ToCollection;
@@ -94,19 +93,19 @@ class DocumentExportService
                 throw new RuntimeException(__('document::filament/resources/document.messages.bulk_excel_required'));
             }
 
-            $excelPath = is_array($excel) ? collect($excel)->first() : $excel;
-            if (! Storage::disk('local')->exists((string) $excelPath)) {
+            $excelPath = (string) (is_array($excel) ? collect($excel)->first() : $excel);
+            $excelDisk = ManagedFileStorage::diskContaining($excelPath);
+            if ($excelDisk === null) {
                 throw new RuntimeException(__('document::filament/resources/document.messages.excel_missing'));
             }
 
-            $fullPath = Storage::disk('local')->path((string) $excelPath);
             $sheet = Excel::toCollection(new class implements ToCollection
             {
                 public function collection(Collection $rows): void
                 {
                     // no-op; we only need the facade return value
                 }
-            }, $fullPath)->first();
+            }, $excelPath, $excelDisk)->first();
             $excelMaps = $this->parseExcelRowsToMaps($sheet);
 
             if (empty($excelMaps)) {

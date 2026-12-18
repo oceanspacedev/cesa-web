@@ -2,6 +2,7 @@
 
 namespace Webkul\Support\Filament\Pages;
 
+use App\Support\ManagedFileStorage;
 use Exception;
 use Filament\Actions\Action;
 use Filament\Auth\MultiFactor\Contracts\MultiFactorAuthenticationProvider;
@@ -21,7 +22,6 @@ use Filament\Schemas\Schema;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
@@ -74,8 +74,7 @@ class Profile extends Page implements HasForms
                             ->label(__('support::filament/pages/profile.fields.avatar'))
                             ->avatar()
                             ->directory('users/avatars')
-                            ->visibility('public')
-                            ->disk('public')
+                            ->disk(fn (): string => ManagedFileStorage::uploadDisk())
                             ->acceptedFileTypes(['image/jpeg', 'image/jpg', 'image/png', 'image/webp'])
                             ->maxSize(2048)
                             ->image()
@@ -184,7 +183,7 @@ class Profile extends Page implements HasForms
                     $user->avatar
                     && $data['avatar'] !== $user->avatar
                 ) {
-                    Storage::disk('public')->delete($user->avatar);
+                    ManagedFileStorage::delete($user->avatar);
                 }
 
                 $user->partner->avatar = $data['avatar'];

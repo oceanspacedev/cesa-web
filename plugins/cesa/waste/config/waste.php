@@ -6,7 +6,7 @@ return [
         'decay_seconds' => (int) env('WASTE_SUBMISSIONS_RATE_DECAY', 60),
     ],
     'attachments' => [
-        'disk'      => env('WASTE_ATTACHMENT_DISK', env('FILESYSTEM_DISK', 'local')),
+        'disk'      => env('WASTE_ATTACHMENT_DISK', env('FILESYSTEM_DISK', 's3')),
         'directory' => env('WASTE_ATTACHMENT_DIRECTORY', 'waste/evidence'),
         'max_size'  => (int) env('WASTE_ATTACHMENT_MAX_SIZE', 5120),
         'max_files' => (int) env('WASTE_ATTACHMENT_MAX_FILES', 5),

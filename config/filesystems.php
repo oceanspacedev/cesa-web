@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'default' => env('FILESYSTEM_DISK', 'local'),
+    'default' => env('FILESYSTEM_DISK', 's3'),
 
     /*
     |--------------------------------------------------------------------------
@@ -34,7 +34,7 @@ return [
             'driver'      => 'local',
             'root'        => storage_path('app/private'),
             'serve'       => true,
-            'throw'      => false,
+            'throw'       => false,
             'visibility'  => 'private',
             'permissions' => [
                 'file' => [

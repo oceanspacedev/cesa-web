@@ -443,6 +443,33 @@ class TicketControllerTest extends HelpdeskTestCase
             ->assertJsonPath('data.abilities.add_internal_note', false);
     }
 
+    public function test_show_endpoint_returns_signed_urls_for_attachments_on_private_storage(): void
+    {
+        Storage::fake('s3');
+        config([
+            'helpdesk.attachments.ticket.disk'  => 's3',
+            'helpdesk.attachments.comment.disk' => 's3',
+        ]);
+
+        ['owner' => $owner, 'ticket' => $ticket] = $this->createTicketContext();
+
+        $ticket->forceFill(['supporting_attachments' => ['helpdesk/tickets/evidence.pdf']])->saveQuietly();
+        $ticket->comments()->create([
+            'user_id'     => $owner->id,
+            'comment'     => 'Lampiran tambahan.',
+            'visibility'  => Comment::VISIBILITY_PUBLIC,
+            'attachments' => ['helpdesk/comments/reply.pdf'],
+        ]);
+
+        Sanctum::actingAs($this->fakeApiUser($owner->id, ['create_helpdesk_ticket']));
+
+        $response = $this->getJson("/admin/api/v1/helpdesk/tickets/{$ticket->id}")->assertOk();
+
+        $this->assertSame('helpdesk/tickets/evidence.pdf', $response->json('data.attachments.0.path'));
+        $this->assertStringContainsString('helpdesk/tickets/evidence.pdf?expiration=', $response->json('data.attachments.0.url'));
+        $this->assertStringContainsString('helpdesk/comments/reply.pdf?expiration=', $response->json('data.comments.0.attachments.0.url'));
+    }
+
     public function test_store_comment_notifications_follow_visibility_rules(): void
     {
         $viewer = User::factory()->create();

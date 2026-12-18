@@ -2,10 +2,10 @@
 
 namespace Webkul\Chatter\Models;
 
+use App\Support\ManagedFileStorage;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Storage;
 use Webkul\Security\Models\User;
 use Webkul\Support\Models\Company;
 
@@ -44,7 +44,7 @@ class Attachment extends Model
 
     public function getUrlAttribute(): string
     {
-        return Storage::url($this->file_path);
+        return (string) ManagedFileStorage::url($this->file_path);
     }
 
     public function message()
@@ -61,14 +61,7 @@ class Attachment extends Model
         });
 
         static::deleted(function ($attachment) {
-            $filePath = $attachment->file_path;
-
-            if (
-                $filePath
-                && Storage::disk('public')->exists($filePath)
-            ) {
-                Storage::disk('public')->delete($filePath);
-            }
+            ManagedFileStorage::delete($attachment->file_path);
         });
     }
 }

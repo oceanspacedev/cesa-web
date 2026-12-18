@@ -2,6 +2,7 @@
 
 namespace Cesa\Document\Filament\Resources\Document\Tables;
 
+use App\Support\ManagedFileStorage;
 use Cesa\Document\Models\Document;
 use Cesa\Document\Services\DocumentExportService;
 use Filament\Actions\Action;
@@ -122,7 +123,8 @@ class DocumentTable
                                     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                                     'application/vnd.ms-excel',
                                 ])
-                                ->disk('local')
+                                ->disk(fn (): string => ManagedFileStorage::uploadDisk())
+                                ->visibility('private')
                                 ->directory('temp/placeholders')
                                 ->preserveFilenames()
                                 ->helperText(__('document::filament/resources/document.helpers.excel'))

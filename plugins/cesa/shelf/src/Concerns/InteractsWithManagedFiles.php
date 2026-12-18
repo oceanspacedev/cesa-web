@@ -2,6 +2,7 @@
 
 namespace Cesa\Shelf\Concerns;
 
+use App\Support\ManagedFileStorage;
 use Cesa\Shelf\Support\ShelfManagedFileRegistry;
 use Cesa\Shelf\Support\ShelfStorage;
 use Illuminate\Support\Arr;
@@ -128,6 +129,9 @@ trait InteractsWithManagedFiles
         return $this->normalizeManagedFilePaths($this->getAttribute($attribute));
     }
 
+    /**
+     * Image source for PDF views: a real path on local disks, a data URI for remote ones.
+     */
     public function managedFileAbsolutePath(string $attribute, ?int $index = null): ?string
     {
         $path = $this->managedFilePath($attribute, $index);
@@ -462,7 +466,7 @@ trait InteractsWithManagedFiles
         }
 
         try {
-            return Storage::disk($disk)->path($path);
+            return ManagedFileStorage::pdfImageSource($disk, $path);
         } catch (\Throwable) {
             return null;
         }

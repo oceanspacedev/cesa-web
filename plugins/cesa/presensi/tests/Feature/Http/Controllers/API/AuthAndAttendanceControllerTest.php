@@ -3,6 +3,7 @@
 namespace Cesa\Presensi\Tests\Feature\Http\Controllers\API;
 
 use App\Models\User;
+use App\Support\ManagedFileStorage;
 use Cesa\Presensi\Models\Attendance;
 use Cesa\Presensi\Models\Office;
 use Cesa\Presensi\Models\Schedule;
@@ -18,7 +19,7 @@ class AuthAndAttendanceControllerTest extends PresensiTestCase
 {
     public function test_check_in_and_check_out_keep_legacy_attendance_schema_compatible(): void
     {
-        Storage::fake('public');
+        Storage::fake(ManagedFileStorage::uploadDisk());
 
         $user = User::factory()->create();
         Sanctum::actingAs($user);
@@ -67,7 +68,7 @@ class AuthAndAttendanceControllerTest extends PresensiTestCase
 
     public function test_check_in_rejects_when_user_has_already_checked_in(): void
     {
-        Storage::fake('public');
+        Storage::fake(ManagedFileStorage::uploadDisk());
 
         $user = User::factory()->create();
         Sanctum::actingAs($user);
@@ -107,7 +108,7 @@ class AuthAndAttendanceControllerTest extends PresensiTestCase
 
     public function test_check_out_rejects_active_attendance_from_previous_day(): void
     {
-        Storage::fake('public');
+        Storage::fake(ManagedFileStorage::uploadDisk());
 
         $user = User::factory()->create();
         Sanctum::actingAs($user);

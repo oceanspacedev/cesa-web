@@ -129,7 +129,10 @@ return [
     */
 
     'temporary_file_upload' => [
-        'disk'          => env('LIVEWIRE_TEMPORARY_FILE_UPLOAD_DISK'),
+        // In-progress uploads stay on the app server and are moved to the default disk (S3)
+        // when the form is saved. Forms such as the waste report read the temporary file
+        // from disk, so this must stay a local disk rather than following FILESYSTEM_DISK.
+        'disk'          => env('LIVEWIRE_TEMPORARY_FILE_UPLOAD_DISK', 'local'),
         'rules'         => [
             'file',
             'mimes:jpg,jpeg,png,gif,bmp,svg,webp,pdf,doc,docx,xls,xlsx,ppt,pptx,txt,csv,zip,mp4,mov,avi,wmv,mp3,m4a,wav,mpga,wma',

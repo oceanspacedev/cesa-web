@@ -2,13 +2,14 @@
 
 namespace Webkul\Chatter\Traits;
 
+use App\Support\ManagedFileStorage;
 use Carbon\Carbon;
 use Exception;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Webkul\Chatter\Models\Attachment;
 use Webkul\Chatter\Models\Follower;
@@ -347,14 +348,18 @@ trait HasChatter
         return $this->attachments()
             ->createMany(
                 collect($files)
-                    ->map(fn ($filePath) => [
-                        'file_path'          => $filePath,
-                        'original_file_name' => basename($filePath),
-                        'mime_type'          => mime_content_type($storagePath = storage_path('app/public/'.$filePath)) ?: 'application/octet-stream',
-                        'file_size'          => filesize($storagePath) ?: 0,
-                        'creator_id'         => Filament::auth()->id() ?? Auth::id(),
-                        ...$additionalData,
-                    ])
+                    ->map(function ($filePath) use ($additionalData) {
+                        $disk = ManagedFileStorage::diskContaining($filePath);
+
+                        return [
+                            'file_path'          => $filePath,
+                            'original_file_name' => basename($filePath),
+                            'mime_type'          => ($disk ? Storage::disk($disk)->mimeType($filePath) : null) ?: 'application/octet-stream',
+                            'file_size'          => $disk ? Storage::disk($disk)->size($filePath) : 0,
+                            'creator_id'         => Filament::auth()->id() ?? Auth::id(),
+                            ...$additionalData,
+                        ];
+                    })
                     ->filter()
                     ->toArray()
             );
@@ -375,10 +380,7 @@ trait HasChatter
             return false;
         }
 
-        if (Storage::exists('public/'.$attachment->file_path)) {
-            Storage::delete('public/'.$attachment->file_path);
-        }
-
+        // The attachment's deleted event removes the stored file.
         return $attachment->delete();
     }
 
@@ -427,7 +429,7 @@ trait HasChatter
     {
         $attachment = $this->attachments()->find($attachmentId);
 
-        return $attachment && Storage::exists('public/'.$attachment->file_path);
+        return $attachment && ManagedFileStorage::diskContaining($attachment->file_path) !== null;
     }
 
     /*

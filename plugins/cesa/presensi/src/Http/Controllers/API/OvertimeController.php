@@ -3,6 +3,7 @@
 namespace Cesa\Presensi\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Support\ManagedFileStorage;
 use Cesa\Presensi\Models\Attendance;
 use Cesa\Presensi\Models\Leave;
 use Cesa\Presensi\Models\Overtime;
@@ -78,7 +79,7 @@ class OvertimeController extends Controller
 
             $attachmentPath = null;
             if ($request->hasFile('file')) {
-                $attachmentPath = $request->file('file')->store('presensi/attachments', 'public');
+                $attachmentPath = ManagedFileStorage::store($request->file('file'), 'presensi/attachments');
             }
 
             $startTime = $this->normalizeTime($request->start_time);

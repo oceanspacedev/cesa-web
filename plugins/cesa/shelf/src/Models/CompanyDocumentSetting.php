@@ -2,6 +2,7 @@
 
 namespace Cesa\Shelf\Models;
 
+use App\Support\ManagedFileStorage;
 use Cesa\Shelf\Concerns\InteractsWithManagedFiles;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -59,7 +60,9 @@ class CompanyDocumentSetting extends ShelfModel
             return null;
         }
 
-        return storage_path('app/public/'.$company->logo);
+        $disk = ManagedFileStorage::diskContaining($company->logo);
+
+        return $disk === null ? null : ManagedFileStorage::pdfImageSource($disk, $company->logo);
     }
 
     protected function managedFileAttributes(): array

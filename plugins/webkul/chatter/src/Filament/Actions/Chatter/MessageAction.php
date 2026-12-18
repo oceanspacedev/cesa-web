@@ -2,11 +2,11 @@
 
 namespace Webkul\Chatter\Filament\Actions\Chatter;
 
+use App\Support\ManagedFileStorage;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
-use Illuminate\Support\Facades\Auth;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -15,6 +15,7 @@ use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Throwable;
 use Webkul\Chatter\Mail\MessageMail;
 use Webkul\Support\Services\EmailService;
@@ -105,8 +106,7 @@ class MessageAction extends Action
                     ->hiddenLabel()
                     ->multiple()
                     ->directory('messages-attachments')
-                    ->disk('public')
-                    ->visibility('public')
+                    ->disk(fn (): string => ManagedFileStorage::uploadDisk())
                     ->preserveFilenames()
                     ->previewable(true)
                     ->panelLayout('grid')

@@ -2,6 +2,7 @@
 
 namespace Webkul\Chatter\Filament\Actions\Chatter;
 
+use App\Support\ManagedFileStorage;
 use Exception;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
@@ -9,7 +10,6 @@ use Filament\Notifications\Notification;
 use Filament\Support\Enums\IconPosition;
 use Filament\Support\Enums\Width;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
 
 class FileAction extends Action
 {
@@ -32,8 +32,7 @@ class FileAction extends Action
                     ->hiddenLabel()
                     ->multiple()
                     ->directory('chats-attachments')
-                    ->disk('public')
-                    ->visibility('public')
+                    ->disk(fn (): string => ManagedFileStorage::uploadDisk())
                     ->preserveFilenames()
                     ->downloadable()
                     ->openable()
@@ -52,7 +51,7 @@ class FileAction extends Action
                             if ($attachment) {
                                 $record->removeAttachment($attachment->id);
                             } else {
-                                Storage::disk('public')->delete($file);
+                                ManagedFileStorage::delete($file);
                             }
                         } else {
                             $attachment = $record->attachments()->where('file_path', $file)->first();
@@ -61,7 +60,7 @@ class FileAction extends Action
                                 $attachment->delete();
                             }
 
-                            Storage::disk('public')->delete($file);
+                            ManagedFileStorage::delete($file);
                         }
 
                         Notification::make()

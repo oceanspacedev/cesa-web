@@ -3,6 +3,7 @@
 namespace Cesa\Presensi\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Support\ManagedFileStorage;
 use Cesa\Presensi\Models\Leave;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -85,7 +86,7 @@ class LeaveController extends Controller
 
             $attachmentPath = null;
             if ($request->hasFile('file')) {
-                $attachmentPath = $request->file('file')->store('presensi/attachments', 'public');
+                $attachmentPath = ManagedFileStorage::store($request->file('file'), 'presensi/attachments');
             }
 
             $leave = Leave::create([
