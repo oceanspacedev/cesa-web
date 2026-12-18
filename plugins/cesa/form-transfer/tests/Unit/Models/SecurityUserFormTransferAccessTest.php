@@ -6,6 +6,7 @@ use App\Models\User;
 use Cesa\FormTransfer\Models\FormTransfer;
 use Cesa\FormTransfer\Tests\FormTransferTestCase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Webkul\Security\Models\Role;
 use Webkul\Security\Models\User as SecurityUser;
 
@@ -83,6 +84,38 @@ class SecurityUserFormTransferAccessTest extends FormTransferTestCase
         $this->assertTrue((bool) DB::table('users')
             ->where('id', $securityUser->id)
             ->value('has_all_form_transfer_access'));
+    }
+
+    public function test_restore_migration_recreates_missing_access_schema_without_touching_existing_rows(): void
+    {
+        $original = require base_path('plugins/cesa/form-transfer/database/migrations/2026_02_05_000001_create_form_transfer_user_accesses_table.php');
+        $original->down();
+
+        $this->assertFalse(Schema::hasTable('form_transfer_user_accesses'));
+        $this->assertFalse(Schema::hasColumn('users', 'has_all_form_transfer_access'));
+
+        $restore = require base_path('plugins/cesa/form-transfer/database/migrations/2026_12_18_100000_restore_form_transfer_user_access_schema.php');
+        $restore->up();
+
+        $this->assertTrue(Schema::hasTable('form_transfer_user_accesses'));
+        $this->assertTrue(Schema::hasColumn('users', 'has_all_form_transfer_access'));
+
+        $user = User::factory()->create();
+        $formTransfer = FormTransfer::factory()->create();
+
+        DB::table('form_transfer_user_accesses')->insert([
+            'user_id'          => $user->id,
+            'form_transfer_id' => $formTransfer->id,
+            'created_at'       => now(),
+            'updated_at'       => now(),
+        ]);
+
+        $restore->up();
+
+        $securityUser = SecurityUser::query()->findOrFail($user->id);
+
+        $this->assertFalse($securityUser->hasAllFormTransferAccess());
+        $this->assertSame([$formTransfer->id], $securityUser->getAccessibleFormTransferIds());
     }
 
     public function test_security_user_returns_assigned_form_transfer_ids(): void

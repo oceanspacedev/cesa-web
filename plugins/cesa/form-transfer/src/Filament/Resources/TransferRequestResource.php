@@ -758,12 +758,12 @@ class TransferRequestResource extends FormTransferResource
             ->filters([
                 SelectFilter::make('form_transfer_id')
                     ->label(__('form-transfer::filament/resources/transfer-request/fields.form_transfer'))
-                    ->relationship('formTransfer', 'name')
+                    ->relationship('formTransfer', 'name', fn (Builder $query): Builder => static::limitToAccessibleFormTransfers($query, 'id'))
                     ->searchable()
                     ->preload(),
                 SelectFilter::make('division_id')
                     ->label(__('form-transfer::filament/resources/transfer-request/fields.division'))
-                    ->relationship('division', 'name')
+                    ->relationship('division', 'name', fn (Builder $query): Builder => static::limitToAccessibleFormTransfers($query, 'form_transfer_id'))
                     ->searchable()
                     ->preload(),
                 SelectFilter::make('bank_id')
@@ -1111,6 +1111,25 @@ class TransferRequestResource extends FormTransferResource
         }
 
         return $accessibleIds;
+    }
+
+    /**
+     * Limit a query to the form transfers the current user may access, so filter options
+     * never list forms (or their divisions) the user cannot see.
+     */
+    protected static function limitToAccessibleFormTransfers(Builder $query, string $column): Builder
+    {
+        $accessibleIds = static::getAccessibleFormTransferIds();
+
+        if ($accessibleIds === null) {
+            return $query;
+        }
+
+        if ($accessibleIds === []) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query->whereIn($query->qualifyColumn($column), $accessibleIds);
     }
 
     /**
