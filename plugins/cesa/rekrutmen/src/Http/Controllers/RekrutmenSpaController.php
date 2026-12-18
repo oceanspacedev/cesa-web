@@ -29,6 +29,7 @@ use Cesa\Rekrutmen\Services\RecruitmentProgressReportExport;
 use Cesa\Rekrutmen\Services\RecruitmentProgressReportService;
 use Cesa\Rekrutmen\Services\RekrutmenStorage;
 use Cesa\Rekrutmen\Services\ScheduledNotificationService;
+use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\JsonResponse;
@@ -39,6 +40,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -264,7 +266,11 @@ class RekrutmenSpaController extends Controller
 
         $records = $query->paginate(max(1, min(100, $request->integer('per_page', 50))));
 
-        $records->getCollection()->transform(function (RequestManPower $record) {
+        // Editing reuses the Filament form; the link is only offered where that page is registered.
+        $editRoute = RequestManPowerResource::getRouteBaseName(Filament::getPanel('admin')).'.edit';
+        $editRoute = Route::has($editRoute) ? $editRoute : null;
+
+        $records->getCollection()->transform(function (RequestManPower $record) use ($editRoute) {
             $canView = Gate::allows('view', $record);
             $canUpdate = Gate::allows('update', $record);
             $fulfillmentStatus = $record->fulfillmentStatus();
@@ -315,6 +321,7 @@ class RekrutmenSpaController extends Controller
                 'approval_status'            => $record->status ? $record->status->getLabel() : 'Pending',
                 'approval_description'       => $approvalDesc,
                 'public_progress_url'        => $canView ? $record->getPublicProgressUrl() : null,
+                'edit_url'                   => $canUpdate && $editRoute ? route($editRoute, ['record' => $record]) : null,
                 'can_view'                   => $canView,
                 'can_update'                 => $canUpdate,
                 'can_delete'                 => Gate::allows('delete', $record),
@@ -327,6 +334,22 @@ class RekrutmenSpaController extends Controller
         });
 
         return response()->json($records);
+    }
+
+    /**
+     * Delete a manpower request, as the Filament delete action does.
+     */
+    public function destroyRequest($id): JsonResponse
+    {
+        $record = RequestManPower::findOrFail($id);
+        Gate::authorize('delete', $record);
+
+        $record->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => "Permintaan Manpower (MPP #{$record->id}) berhasil dihapus.",
+        ]);
     }
 
     /**

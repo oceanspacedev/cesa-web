@@ -473,9 +473,29 @@
         </div>
 
         <SheetFooter class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between w-full border-t border-outline-gray-2 bg-surface-gray-1 p-4 gap-2">
-          <FButton theme="gray" variant="outline" size="sm" @click="selectedRequest = null" :disabled="isActionLoading">
-            Tutup
-          </FButton>
+          <div class="flex items-center gap-2">
+            <FButton theme="gray" variant="outline" size="sm" @click="selectedRequest = null" :disabled="isActionLoading">
+              Tutup
+            </FButton>
+
+            <a v-if="selectedRequest && canEdit(selectedRequest)" :href="selectedRequest.edit_url" target="_blank">
+              <FButton theme="gray" variant="outline" size="sm" :icon-left="Pencil" :disabled="isActionLoading">
+                Ubah
+              </FButton>
+            </a>
+
+            <FButton
+              v-if="selectedRequest && canDelete(selectedRequest)"
+              theme="red"
+              variant="outline"
+              size="sm"
+              :icon-left="Trash2"
+              @click="handleDelete(selectedRequest)"
+              :loading="isActionLoading"
+            >
+              Hapus
+            </FButton>
+          </div>
 
           <div v-if="selectedRequest && canTakeAction(selectedRequest)" class="flex items-center gap-2">
             <FButton
@@ -554,6 +574,8 @@ import {
   Calendar,
   Building2,
   Eye,
+  Pencil,
+  Trash2,
 } from 'lucide-vue-next';
 
 const store = useRekrutmenStore();
@@ -642,6 +664,61 @@ const canTakeAction = (req) => {
   }
   const s = String(req.raw_status || req.status || req.approval_status || '').toLowerCase();
   return !s.includes('approv') && !s.includes('setuju') && !s.includes('reject') && !s.includes('tolak');
+};
+
+const canEdit = (req) => Boolean(req?.edit_url) && canAccessRecord('requestManPowers', 'update', req);
+
+const canDelete = (req) => Boolean(req) && canAccessRecord('requestManPowers', 'delete', req);
+
+const handleDelete = async (req) => {
+  if (!canDelete(req) || isActionLoading.value) return;
+
+  const swalClasses = {
+    popup: 'rounded-xl border border-zinc-200 shadow-lg text-xs',
+    title: 'text-sm font-semibold text-zinc-900',
+    htmlContainer: 'text-xs text-zinc-500',
+    confirmButton: 'rounded-md px-3.5 py-1.5 text-xs font-medium',
+    cancelButton: 'rounded-md px-3.5 py-1.5 text-xs font-medium',
+  };
+
+  const result = await Swal.fire({
+    title: 'Hapus Permintaan FPTK?',
+    text: `Permintaan #${req.id} untuk posisi "${req.posisi_dibutuhkan || req.position_name || 'ini'}" akan dihapus dari daftar.`,
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonText: 'Ya, Hapus',
+    cancelButtonText: 'Batal',
+    confirmButtonColor: '#e11d48',
+    cancelButtonColor: '#71717a',
+    reverseButtons: true,
+    customClass: swalClasses,
+  });
+
+  if (!result.isConfirmed) return;
+
+  isActionLoading.value = true;
+  try {
+    const res = await store.deleteRequest(req.id);
+    selectedRequest.value = null;
+
+    Swal.fire({
+      icon: res?.refresh_warning ? 'warning' : 'success',
+      title: res?.refresh_warning ? 'Dihapus, Daftar Belum Diperbarui' : 'Permintaan Dihapus',
+      text: res?.refresh_warning || res?.message || 'Permintaan FPTK telah dihapus.',
+      confirmButtonColor: '#18181b',
+      customClass: swalClasses,
+    });
+  } catch (err) {
+    Swal.fire({
+      icon: 'error',
+      title: 'Gagal',
+      text: err.response?.data?.message || err.message || 'Gagal menghapus permintaan.',
+      confirmButtonColor: '#18181b',
+      customClass: swalClasses,
+    });
+  } finally {
+    isActionLoading.value = false;
+  }
 };
 
 const handleApprove = async (req) => {

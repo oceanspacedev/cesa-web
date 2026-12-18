@@ -9,6 +9,7 @@ use Cesa\Rekrutmen\Models\JobPosting;
 use Cesa\Rekrutmen\Models\RekrutmenPipeline;
 use Cesa\Rekrutmen\Models\RekrutmenStage;
 use Cesa\Rekrutmen\Models\RequestManPower;
+use Illuminate\Support\Facades\Route;
 use Spatie\Permission\Models\Permission;
 use Webkul\Security\Enums\PermissionType;
 use Webkul\Security\Models\Team;
@@ -347,6 +348,56 @@ it('returns complete hr fields for manpower request viewers including replacemen
         ->assertJsonPath('data.0.job_description', 'Menjaga target penjualan cabang')
         ->assertJsonPath('data.0.keterangan', 'Pergantian Sales tim')
         ->assertJsonPath('data.0.estimasi_tanggal_join', today()->addMonth()->format('d/m/Y'));
+});
+
+it('offers edit and delete for manpower requests only to users allowed to change them', function (): void {
+    Route::name('filament.admin.resources.rekrutmen-shield.request-man-powers.edit')
+        ->get('/admin/rekrutmen-shield/request-man-powers/{record}/edit', fn (): string => 'ok');
+
+    $request = createSpaManPowerRequest();
+
+    $viewer = User::factory()->create(['is_active' => true, 'resource_permission' => PermissionType::GLOBAL]);
+    grantSpaPermissions(
+        $viewer,
+        'view_any_rekrutmen_request::man::power',
+        'view_rekrutmen_request::man::power',
+    );
+    $this->actingAs($viewer);
+
+    $this->getJson('/rekrutmen/api/requests')
+        ->assertOk()
+        ->assertJsonPath('data.0.can_update', false)
+        ->assertJsonPath('data.0.can_delete', false)
+        ->assertJsonPath('data.0.edit_url', null);
+    $this->deleteJson("/rekrutmen/api/requests/{$request->id}")->assertForbidden();
+
+    expect($request->fresh()->trashed())->toBeFalse();
+
+    $recruiter = User::factory()->create(['is_active' => true, 'resource_permission' => PermissionType::GLOBAL]);
+    grantSpaPermissions(
+        $recruiter,
+        'view_any_rekrutmen_request::man::power',
+        'view_rekrutmen_request::man::power',
+        'update_rekrutmen_request::man::power',
+        'delete_rekrutmen_request::man::power',
+    );
+    $this->actingAs($recruiter);
+
+    $editUrl = $this->getJson('/rekrutmen/api/requests')
+        ->assertOk()
+        ->assertJsonPath('data.0.can_update', true)
+        ->assertJsonPath('data.0.can_delete', true)
+        ->json('data.0.edit_url');
+
+    expect($editUrl)->toEndWith("/admin/rekrutmen-shield/request-man-powers/{$request->id}/edit");
+
+    $this->deleteJson("/rekrutmen/api/requests/{$request->id}")
+        ->assertOk()
+        ->assertJsonPath('success', true);
+
+    expect($request->fresh()->trashed())->toBeTrue();
+
+    $this->getJson('/rekrutmen/api/requests')->assertOk()->assertJsonCount(0, 'data');
 });
 
 it('authorizes every linked request before changing a posting company', function (): void {

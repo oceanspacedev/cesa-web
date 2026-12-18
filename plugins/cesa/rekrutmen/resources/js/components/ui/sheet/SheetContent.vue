@@ -9,6 +9,9 @@
         $attrs.class
       )"
       v-bind="$attrs"
+      @pointer-down-outside="ignoreAlertInteractions"
+      @focus-outside="ignoreAlertInteractions"
+      @interact-outside="ignoreAlertInteractions"
     >
       <slot />
 
@@ -26,4 +29,5 @@
 import { DialogPortal, DialogOverlay, DialogContent, DialogClose } from 'radix-vue';
 import { X } from 'lucide-vue-next';
 import { cn } from '../../../lib/utils';
+import { ignoreAlertInteractions } from '../../../lib/overlays';
 </script>

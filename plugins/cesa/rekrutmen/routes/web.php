@@ -2,10 +2,10 @@
 
 use Cesa\Rekrutmen\Http\Controllers\JobApplicationAttachmentDownloadController;
 use Cesa\Rekrutmen\Http\Controllers\PublicRequestManPowerController;
-use Cesa\Rekrutmen\Livewire\PublicRequestManPowerForm;
 use Cesa\Rekrutmen\Http\Controllers\RekrutmenCommunicationSettingsController;
 use Cesa\Rekrutmen\Http\Controllers\RekrutmenSpaController;
 use Cesa\Rekrutmen\Livewire\PublicRequestManPowerApprovalPage;
+use Cesa\Rekrutmen\Livewire\PublicRequestManPowerForm;
 use Cesa\Rekrutmen\Livewire\PublicRequestManPowerProgressPage;
 use Cesa\Rekrutmen\Models\JobApplication;
 use Cesa\Rekrutmen\Models\JobApplicationHistory;
@@ -65,6 +65,7 @@ Route::middleware(['web', 'auth'])->group(function () {
         Route::post('requests/{id}/approve', [RekrutmenSpaController::class, 'approveRequest'])->name('rekrutmen.api.requests.approve');
         Route::post('requests/{id}/reject', [RekrutmenSpaController::class, 'rejectRequest'])->name('rekrutmen.api.requests.reject');
         Route::post('requests/{id}/hold', [RekrutmenSpaController::class, 'holdRequest'])->name('rekrutmen.api.requests.hold');
+        Route::delete('requests/{id}', [RekrutmenSpaController::class, 'destroyRequest'])->name('rekrutmen.api.requests.destroy');
 
         Route::get('job-postings', [RekrutmenSpaController::class, 'getJobPostings'])->middleware('can:viewAny,'.JobPosting::class)->name('rekrutmen.api.job-postings');
         Route::post('job-postings', [RekrutmenSpaController::class, 'storeJobPosting'])->middleware('can:create,'.JobPosting::class)->name('rekrutmen.api.job-postings.store');

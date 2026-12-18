@@ -42,3 +42,11 @@ onMounted(() => {
   }
 });
 </script>
+
+<style>
+/* An open dialog or drawer disables pointer events on <body>. SweetAlert popups render
+   there, so they opt back in; otherwise their buttons cannot be clicked. */
+.swal2-container {
+  pointer-events: auto;
+}
+</style>

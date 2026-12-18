@@ -76,6 +76,16 @@ export const useRekrutmenStore = defineStore('rekrutmen', {
       }
     },
 
+    async deleteRequest(id) {
+      try {
+        const res = await axios.delete(`/rekrutmen/api/requests/${id}`);
+        return await this.refreshRequestsAfterMutation(res.data);
+      } catch (err) {
+        console.error('Failed to delete request', err);
+        throw err;
+      }
+    },
+
     async holdRequest(id, reason) {
       try {
         const res = await axios.post(`/rekrutmen/api/requests/${id}/hold`, { reason });

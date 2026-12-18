@@ -64,7 +64,12 @@ body.cesa-public {
     }
 }
 
-@variant dark (&:where(.dark, .dark *));
+/*
+ * Public pages are light-only. Filament's script still adds .dark to <html> for anyone who
+ * uses the admin panel in dark mode on the same browser, which turned form labels white on
+ * a white card. The dark variant therefore only applies where a page opts in explicitly.
+ */
+@variant dark (&:where(.cesa-public-dark, .cesa-public-dark *));
 
 body.cesa-public {
     color-scheme: light;
