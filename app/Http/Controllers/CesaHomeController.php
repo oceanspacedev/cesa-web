@@ -11,7 +11,11 @@ class CesaHomeController extends Controller
     /**
      * All registered CESA internal applications.
      *
-     * @var array<int, array{key: string, name: string, description: string, url: string, color: string, icon: string, always_show: bool, local_only?: bool}>
+     * An app that also ships as a mobile app lists its store pages in `ios_url`
+     * and `android_url`; the launcher opens those instead of `url` on a phone
+     * or tablet running that system.
+     *
+     * @var array<int, array{key: string, name: string, description: string, url: string, color: string, icon: string, always_show: bool, local_only?: bool, ios_url?: string, android_url?: string}>
      */
     protected array $apps = [
         [
@@ -101,6 +105,8 @@ class CesaHomeController extends Controller
             'name'        => 'ONTIME',
             'description' => 'Aplikasi internal ONTIME',
             'url'         => 'https://ontime.oceanspace.co.id/',
+            'ios_url'     => 'https://apps.apple.com/id/app/ontime-by-ocean-space/id6837040264',
+            'android_url' => 'https://play.google.com/store/apps/details?id=co.id.oceanspace.ontime',
             'color'       => 'red',
             'icon'        => 'shelf',
             'always_show' => true,
@@ -146,6 +152,8 @@ class CesaHomeController extends Controller
             'name'        => 'WMS',
             'description' => 'Warehouse Management System',
             'url'         => 'https://wms.oceanspace.co.id/',
+            'ios_url'     => 'https://apps.apple.com/id/app/sam-sales-assistant-mobile/id6756772767',
+            'android_url' => 'https://play.google.com/store/apps/details?id=com.mediaselularindonesia.sam',
             'color'       => 'indigo',
             'icon'        => 'dnd',
             'always_show' => true,
@@ -155,6 +163,8 @@ class CesaHomeController extends Controller
             'name'        => 'SAM',
             'description' => 'Sistem Aktivasi & Monitoring',
             'url'         => 'https://sam.mediaselularindonesia.com/',
+            'ios_url'     => 'https://apps.apple.com/id/app/sam-sales-assistant-mobile/id6756772767',
+            'android_url' => 'https://play.google.com/store/apps/details?id=com.mediaselularindonesia.sam',
             'color'       => 'orange',
             'icon'        => 'sam',
             'always_show' => true,

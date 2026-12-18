@@ -380,6 +380,12 @@
                             @if ($app['local_only'] ?? false)
                                 data-local-only
                             @endif
+                            @if (! empty($app['ios_url']))
+                                data-ios-url="{{ $app['ios_url'] }}"
+                            @endif
+                            @if (! empty($app['android_url']))
+                                data-android-url="{{ $app['android_url'] }}"
+                            @endif
                             @if ($isExternal)
                                 target="_blank"
                                 rel="noopener noreferrer"
@@ -427,6 +433,35 @@
 
 </div>
 <script>
+    function mobilePlatform(userAgent, platform, maxTouchPoints) {
+        if (/Android/i.test(userAgent)) {
+            return 'android';
+        }
+
+        // iPadOS Safari identifies itself as a Mac; only the touch screen gives it away.
+        if (/iPhone|iPad|iPod/i.test(userAgent) || (platform === 'MacIntel' && maxTouchPoints > 1)) {
+            return 'ios';
+        }
+
+        return null;
+    }
+
+    const storeUrlAttribute = { android: 'androidUrl', ios: 'iosUrl' }[
+        mobilePlatform(navigator.userAgent || '', navigator.platform, navigator.maxTouchPoints)
+    ];
+
+    if (storeUrlAttribute) {
+        document.querySelectorAll('.app-card').forEach((link) => {
+            const storeUrl = link.dataset[storeUrlAttribute];
+
+            if (storeUrl) {
+                link.href = storeUrl;
+                // The store app takes over from here; a new tab would only be left behind empty.
+                link.removeAttribute('target');
+            }
+        });
+    }
+
     const localNetworkDialog = document.getElementById('local-network-dialog');
     const localNetworkContinue = document.getElementById('local-network-continue');
 

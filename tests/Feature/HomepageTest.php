@@ -69,3 +69,41 @@ test('homepage renders successfully and opens external links in a new tab', func
     // Internal links should also be visible
     $response->assertSee('href="/form"', false);
 });
+
+test('apps that ship as mobile apps carry their store pages next to the web link', function () {
+    $content = $this->get('/')->assertOk()->getContent();
+
+    $samIos = 'https://apps.apple.com/id/app/sam-sales-assistant-mobile/id6756772767';
+    $samAndroid = 'https://play.google.com/store/apps/details?id=com.mediaselularindonesia.sam';
+
+    $cards = [
+        'sam' => [
+            'web'     => 'https://sam.mediaselularindonesia.com/',
+            'ios'     => $samIos,
+            'android' => $samAndroid,
+        ],
+        'wms' => [
+            'web'     => 'https://wms.oceanspace.co.id/',
+            'ios'     => $samIos,
+            'android' => $samAndroid,
+        ],
+        'ontime' => [
+            'web'     => 'https://ontime.oceanspace.co.id/',
+            'ios'     => 'https://apps.apple.com/id/app/ontime-by-ocean-space/id6837040264',
+            'android' => 'https://play.google.com/store/apps/details?id=co.id.oceanspace.ontime',
+        ],
+    ];
+
+    foreach ($cards as $key => $urls) {
+        expect(preg_match('/<a\b[^>]*id="app-'.$key.'"[^>]*>/s', $content, $match))->toBe(1);
+
+        // Without JavaScript, and on a computer, the card still opens the web app.
+        expect($match[0])
+            ->toContain('href="'.$urls['web'].'"')
+            ->toContain('data-ios-url="'.$urls['ios'].'"')
+            ->toContain('data-android-url="'.$urls['android'].'"');
+    }
+
+    expect(preg_match('/<a\b[^>]*id="app-helpdesk"[^>]*>/s', $content, $helpdesk))->toBe(1);
+    expect($helpdesk[0])->not->toContain('data-ios-url')->not->toContain('data-android-url');
+});
