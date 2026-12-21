@@ -62,12 +62,27 @@ test('homepage renders successfully and opens external links in a new tab', func
     expect(strpos($response->getContent(), 'id="app-exit-clearance"'))
         ->toBeLessThan(strpos($response->getContent(), 'id="app-helpdesk"'));
 
-    $appOrder = ['exit-clearance', 'odoo', 'helpdesk', 'dnd', 'gais', 'modul', 'ontime', 'lms', 'scm-customer', 'scm-arsip', 'iams', 'wms', 'sam', 'cloud-busdev'];
+    $appOrder = ['exit-clearance', 'odoo', 'helpdesk', 'dnd', 'gais', 'modul', 'ontime', 'lms', 'scm-customer', 'scm-arsip', 'iams', 'wms', 'sam', 'cloud-busdev', 'cloudreve', 'n8n'];
     $positions = array_map(fn (string $key) => strpos($response->getContent(), 'id="app-'.$key.'"'), $appOrder);
     expect($positions)->toBe(collect($positions)->sort()->values()->all());
 
     // Internal links should also be visible
     $response->assertSee('href="/form"', false);
+});
+
+test('the launcher opens Cloudreve in a new tab and shows the Cloudreve icon', function () {
+    $content = $this->get('/')->assertOk()->getContent();
+
+    expect(preg_match('/<a\b[^>]*id="app-cloudreve"[^>]*>(.*?)<\/a>/s', $content, $card))->toBe(1);
+
+    expect($card[0])
+        ->toContain('href="http://csa1.completeselular.com:5212/"')
+        ->toContain('target="_blank"')
+        ->toContain('rel="noopener noreferrer"')
+        ->toContain('svg/cloudreve.svg')
+        ->toContain('alt="Cloudreve"')
+        ->toContain('>Cloudreve<')
+        ->not->toContain('data-local-only');
 });
 
 test('apps that ship as mobile apps carry their store pages next to the web link', function () {
