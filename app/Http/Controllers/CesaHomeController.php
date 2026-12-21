@@ -15,7 +15,7 @@ class CesaHomeController extends Controller
      * and `android_url`; the launcher opens those instead of `url` on a phone
      * or tablet running that system.
      *
-     * @var array<int, array{key: string, name: string, description: string, url: string, color: string, icon: string, always_show: bool, local_only?: bool, ios_url?: string, android_url?: string}>
+     * @var array<int, array{key: string, name: string, description: string, url: string, color: string, icon: string, always_show: bool, local_only?: bool, logo_key?: string, ios_url?: string, android_url?: string}>
      */
     protected array $apps = [
         [
@@ -59,6 +59,17 @@ class CesaHomeController extends Controller
             'name'        => 'Odoo MKLI',
             'description' => 'Sistem ERP Odoo',
             'url'         => 'http://30.30.30.39:8069/',
+            'color'       => 'purple',
+            'icon'        => 'odoo',
+            'always_show' => true,
+            'local_only'  => true,
+        ],
+        [
+            'key'         => 'odoo-mmi',
+            'name'        => 'Odoo MMI',
+            'description' => 'Sistem ERP Odoo',
+            'url'         => 'http://30.30.30.32:8069/web/login',
+            'logo_key'    => 'odoo',
             'color'       => 'purple',
             'icon'        => 'odoo',
             'always_show' => true,

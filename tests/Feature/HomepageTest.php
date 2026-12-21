@@ -21,16 +21,9 @@ test('homepage renders successfully and opens external links in a new tab', func
     expect($response->getContent())->not->toMatch('/id="app-iams"[^>]*data-local-only/');
     expect($response->getContent())->not->toMatch('/id="app-n8n"[^>]*data-local-only/');
     expect($response->getContent())->not->toMatch('/id="app-cloud-busdev"[^>]*data-local-only/');
-    $response->assertSee('href="http://30.30.30.39:8069/"', false);
     $response->assertDontSee('https://odoo.completeselular.com/', false);
-    $response->assertSee('id="app-odoo"', false);
-    $response->assertSee('Odoo MKLI hanya terbuka lewat jaringan WiFi kantor.', false);
-    $response->assertSee('>Odoo MKLI<', false);
-    $response->assertSee('>Buka Odoo MKLI<', false);
     expect($response->getContent())->toMatch('/\.local-network-dialog\s*\{[^}]*margin:\s*auto/s');
-    expect($response->getContent())
-        ->toMatch('/id="app-odoo"[^>]*data-local-only/')
-        ->not->toMatch('/id="app-helpdesk"[^>]*data-local-only/');
+    expect($response->getContent())->not->toMatch('/id="app-helpdesk"[^>]*data-local-only/');
     $response->assertSee('target="_blank"', false);
     $response->assertSee('rel="noopener noreferrer"', false);
 
@@ -62,7 +55,7 @@ test('homepage renders successfully and opens external links in a new tab', func
     expect(strpos($response->getContent(), 'id="app-exit-clearance"'))
         ->toBeLessThan(strpos($response->getContent(), 'id="app-helpdesk"'));
 
-    $appOrder = ['exit-clearance', 'odoo', 'helpdesk', 'dnd', 'gais', 'modul', 'ontime', 'lms', 'scm-customer', 'scm-arsip', 'iams', 'wms', 'sam', 'cloud-busdev', 'cloudreve', 'n8n'];
+    $appOrder = ['exit-clearance', 'odoo', 'odoo-mmi', 'helpdesk', 'dnd', 'gais', 'modul', 'ontime', 'lms', 'scm-customer', 'scm-arsip', 'iams', 'wms', 'sam', 'cloud-busdev', 'cloudreve', 'n8n'];
     $positions = array_map(fn (string $key) => strpos($response->getContent(), 'id="app-'.$key.'"'), $appOrder);
     expect($positions)->toBe(collect($positions)->sort()->values()->all());
 
@@ -83,6 +76,38 @@ test('the launcher opens Cloudreve in a new tab and shows the Cloudreve icon', f
         ->toContain('alt="Cloudreve"')
         ->toContain('>Cloudreve<')
         ->not->toContain('data-local-only');
+});
+
+test('both Odoo cards link to their own server and show the office WiFi warning', function (): void {
+    $content = $this->get('/')
+        ->assertOk()
+        ->assertSee('hanya terbuka lewat jaringan WiFi kantor.')
+        ->assertSee('Buka ')
+        ->getContent();
+
+    $cards = [
+        'odoo' => [
+            'name' => 'Odoo MKLI',
+            'url'  => 'http://30.30.30.39:8069/',
+        ],
+        'odoo-mmi' => [
+            'name' => 'Odoo MMI',
+            'url'  => 'http://30.30.30.32:8069/web/login',
+        ],
+    ];
+
+    foreach ($cards as $key => $expected) {
+        expect(preg_match('/<a\b[^>]*id="app-'.$key.'"[^>]*>(.*?)<\/a>/s', $content, $card))->toBe(1);
+
+        expect($card[0])
+            ->toContain('href="'.$expected['url'].'"')
+            ->toContain('data-local-only="'.$expected['name'].'"')
+            ->toContain('target="_blank"')
+            ->toContain('rel="noopener noreferrer"')
+            ->toContain('svg/odoo.svg')
+            ->toContain('alt="'.$expected['name'].'"')
+            ->toContain('>'.$expected['name'].'<');
+    }
 });
 
 test('apps that ship as mobile apps carry their store pages next to the web link', function () {
