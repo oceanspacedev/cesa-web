@@ -371,6 +371,7 @@
                                     $isExternal = true;
                                 }
                             }
+                            $svgPath = 'svg/' . ($app['logo_key'] ?? $app['key']) . '.svg';
                         @endphp
                         <a
                             href="{{ $app['url'] }}"
@@ -378,7 +379,7 @@
                             title="{{ $app['description'] }}"
                             id="app-{{ $app['key'] }}"
                             @if ($app['local_only'] ?? false)
-                                data-local-only
+                                data-local-only="{{ $app['name'] }}"
                             @endif
                             @if (! empty($app['ios_url']))
                                 data-ios-url="{{ $app['ios_url'] }}"
@@ -391,8 +392,8 @@
                                 rel="noopener noreferrer"
                             @endif
                         >
-                            @if(file_exists(public_path('svg/' . $app['key'] . '.svg')))
-                                <img src="{{ asset('svg/' . $app['key'] . '.svg') }}" class="app-card-image" alt="{{ $app['name'] }}">
+                            @if(file_exists(public_path($svgPath)))
+                                <img src="{{ asset($svgPath) }}" class="app-card-image" alt="{{ $app['name'] }}">
                             @else
                                 <div class="app-card-icon ic-{{ $app['color'] }}">
                                     @include('cesa-home-icons', ['icon' => $app['icon']])
@@ -424,10 +425,10 @@
 
     <dialog class="local-network-dialog" id="local-network-dialog" aria-labelledby="local-network-title">
         <h2 id="local-network-title">Harus di WiFi kantor</h2>
-        <p>Odoo MKLI hanya terbuka lewat jaringan WiFi kantor. Di luar jaringan itu, halaman ini tidak akan bisa diakses.</p>
+        <p><span class="local-network-app-name"></span> hanya terbuka lewat jaringan WiFi kantor. Di luar jaringan itu, halaman ini tidak akan bisa diakses.</p>
         <div class="local-network-actions">
             <button type="button" class="btn btn-ghost" id="local-network-cancel">Batal</button>
-            <button type="button" class="btn btn-primary" id="local-network-continue">Buka Odoo MKLI</button>
+            <button type="button" class="btn btn-primary" id="local-network-continue">Buka <span class="local-network-app-name"></span></button>
         </div>
     </dialog>
 
@@ -473,6 +474,9 @@
 
             event.preventDefault();
             localNetworkDialog.dataset.url = link.href;
+            localNetworkDialog.querySelectorAll('.local-network-app-name').forEach((appName) => {
+                appName.textContent = link.dataset.localOnly;
+            });
             localNetworkDialog.showModal();
         });
     });
