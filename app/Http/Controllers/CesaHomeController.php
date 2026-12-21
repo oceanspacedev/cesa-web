@@ -179,6 +179,15 @@ class CesaHomeController extends Controller
             'always_show' => true,
         ],
         [
+            'key'         => 'cloudreve',
+            'name'        => 'Cloudreve',
+            'description' => 'Penyimpanan dan berbagi file',
+            'url'         => 'http://csa1.completeselular.com:5212/',
+            'color'       => 'sky',
+            'icon'        => 'cloud',
+            'always_show' => true,
+        ],
+        [
             'key'         => 'n8n',
             'name'        => 'n8n',
             'description' => 'Otomasi alur kerja',
