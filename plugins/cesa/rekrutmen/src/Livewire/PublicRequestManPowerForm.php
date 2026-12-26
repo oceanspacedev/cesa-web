@@ -20,9 +20,12 @@ use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 use Webkul\Support\Models\Company;
@@ -39,6 +42,8 @@ class PublicRequestManPowerForm extends SimplePage
     public ?array $data = [];
 
     public ?array $recentSubmission = null;
+
+    public bool $isCreatingDivision = false;
 
     protected bool $recaptchaEnabled = false;
 
@@ -61,6 +66,7 @@ class PublicRequestManPowerForm extends SimplePage
             'data.tanggal_pengajuan'          => __('rekrutmen::livewire/public-request-man-power-form.fields.tanggal_pengajuan'),
             'data.company_id'                 => __('rekrutmen::livewire/public-request-man-power-form.fields.company_id'),
             'data.division_id'                => __('rekrutmen::livewire/public-request-man-power-form.fields.division_id'),
+            'data.new_division_name'          => __('rekrutmen::livewire/public-request-man-power-form.fields.new_division_name'),
             'data.posisi_dibutuhkan'          => __('rekrutmen::livewire/public-request-man-power-form.fields.posisi_dibutuhkan'),
             'data.lokasi_penempatan'          => __('rekrutmen::livewire/public-request-man-power-form.fields.lokasi_penempatan'),
             'data.level_pekerjaan'            => __('rekrutmen::livewire/public-request-man-power-form.fields.level_pekerjaan'),
@@ -74,7 +80,7 @@ class PublicRequestManPowerForm extends SimplePage
         ];
     }
 
-    public function mount(): void
+    public function boot(): void
     {
         $recaptcha = config('rekrutmen.security.recaptcha', []);
 
@@ -87,7 +93,10 @@ class PublicRequestManPowerForm extends SimplePage
         $this->recaptchaEnabled = (bool) Arr::get($recaptcha, 'enabled', false)
             && filled($this->recaptchaSiteKey)
             && filled($this->recaptchaSecretKey);
+    }
 
+    public function mount(): void
+    {
         $this->data['tanggal_pengajuan'] ??= now()->toDateString();
 
         if ($this->recaptchaEnabled) {
@@ -127,8 +136,9 @@ class PublicRequestManPowerForm extends SimplePage
                         Select::make('company_id')
                             ->label(__('rekrutmen::livewire/public-request-man-power-form.fields.company_id'))
                             ->required()
+                            ->rule('integer')
                             ->options(fn (): array => Company::query()
-                                ->where('is_active', true)
+                                ->active()
                                 ->orderBy('name')
                                 ->pluck('name', 'id')
                                 ->all())
@@ -136,11 +146,15 @@ class PublicRequestManPowerForm extends SimplePage
                             ->preload()
                             ->live()
                             ->afterStateUpdated(function (Set $set): void {
+                                $this->isCreatingDivision = false;
+                                $this->resetValidation(['data.division_id', 'data.new_division_name']);
                                 $set('division_id', null);
+                                $set('new_division_name', null);
                             }),
                         Select::make('division_id')
                             ->label(__('rekrutmen::livewire/public-request-man-power-form.fields.division_id'))
                             ->required()
+                            ->rule('integer')
                             ->options(function (Get $get): array {
                                 $companyId = $get('company_id');
 
@@ -150,27 +164,44 @@ class PublicRequestManPowerForm extends SimplePage
 
                                 return Division::query()
                                     ->where('company_id', $companyId)
-                                    ->where('is_active', true)
+                                    ->active()
                                     ->orderBy('name')
                                     ->pluck('name', 'id')
                                     ->all();
                             })
                             ->searchable()
                             ->preload()
-                            ->live()
-                            ->afterStateUpdated(function (Set $set, ?int $state): void {
-                                if (! $state) {
-                                    return;
-                                }
-
-                                $division = Division::query()->find($state);
-
-                                if (! $division) {
-                                    return;
-                                }
-
-                                $set('company_id', $division->company_id);
-                            }),
+                            ->visible(fn (): bool => ! $this->isCreatingDivision)
+                            ->afterLabel(
+                                Action::make('createDivision')
+                                    ->label(__('rekrutmen::livewire/public-request-man-power-form.actions.create_division'))
+                                    ->icon(Heroicon::Plus)
+                                    ->link()
+                                    ->visible(fn (Get $get): bool => filled($get('company_id')))
+                                    ->action(function (Set $set): void {
+                                        $this->isCreatingDivision = true;
+                                        $this->resetValidation('data.division_id');
+                                        $set('division_id', null);
+                                    }),
+                            ),
+                        TextInput::make('new_division_name')
+                            ->label(__('rekrutmen::livewire/public-request-man-power-form.fields.new_division_name'))
+                            ->required()
+                            ->rule('string')
+                            ->maxLength(255)
+                            ->placeholder(__('rekrutmen::livewire/public-request-man-power-form.placeholders.new_division_name'))
+                            ->helperText(__('rekrutmen::livewire/public-request-man-power-form.helper_texts.new_division_name'))
+                            ->visible(fn (): bool => $this->isCreatingDivision)
+                            ->afterLabel(
+                                Action::make('selectExistingDivision')
+                                    ->label(__('rekrutmen::livewire/public-request-man-power-form.actions.select_existing_division'))
+                                    ->link()
+                                    ->action(function (Set $set): void {
+                                        $this->isCreatingDivision = false;
+                                        $this->resetValidation('data.new_division_name');
+                                        $set('new_division_name', null);
+                                    }),
+                            ),
                         Select::make('status_kebutuhan')
                             ->label(__('rekrutmen::livewire/public-request-man-power-form.fields.status_kebutuhan'))
                             ->required()
@@ -291,10 +322,14 @@ class PublicRequestManPowerForm extends SimplePage
         }
 
         try {
-            $dataToSave = Arr::except($state, ['recaptcha_token']);
+            $dataToSave = Arr::except($state, ['recaptcha_token', 'division_id', 'new_division_name']);
             $dataToSave['tanggal_pengajuan'] = now()->toDateString();
 
-            $rmp = RequestManPower::create($dataToSave);
+            $rmp = (new RequestManPower)->getConnection()->transaction(function () use ($dataToSave, $state): RequestManPower {
+                $dataToSave['division_id'] = $this->resolveDivision($state)->getKey();
+
+                return RequestManPower::create($dataToSave);
+            });
 
             $rmp->sendSubmittedNotification();
             $rmp->sendApprovalRequestNotifications();
@@ -318,8 +353,11 @@ class PublicRequestManPowerForm extends SimplePage
 
             return redirect()->to($rmp->getPublicProgressUrl());
         } catch (ValidationException $e) {
+            $this->setErrorBag($e->validator->errors());
+            $this->handleValidationError();
             $this->dispatch('form-processing-finished');
-            throw $e;
+
+            return null;
         } catch (QueryException $e) {
             Log::error('Public request man power submission failed (query exception).', [
                 'exception' => $e,
@@ -341,6 +379,60 @@ class PublicRequestManPowerForm extends SimplePage
 
             return null;
         }
+    }
+
+    /**
+     * @param  array{company_id: int|string, division_id?: int|string, new_division_name?: string}  $state
+     *
+     * @throws ValidationException
+     */
+    protected function resolveDivision(array $state): Division
+    {
+        $companyId = (int) $state['company_id'];
+        $company = Company::query()
+            ->active()
+            ->when($this->isCreatingDivision, fn (Builder $query): Builder => $query->lockForUpdate())
+            ->find($companyId, ['id']);
+
+        if (! $company) {
+            throw ValidationException::withMessages([
+                'data.company_id' => __('rekrutmen::livewire/public-request-man-power-form.errors.company_unavailable'),
+            ]);
+        }
+
+        if (! $this->isCreatingDivision) {
+            return Division::query()
+                ->active()
+                ->where('company_id', $companyId)
+                ->find($state['division_id'] ?? null)
+                ?? throw ValidationException::withMessages([
+                    'data.division_id' => __('rekrutmen::livewire/public-request-man-power-form.errors.division_unavailable'),
+                ]);
+        }
+
+        $name = Str::squish($state['new_division_name'] ?? '');
+
+        if ($name === '') {
+            throw ValidationException::withMessages([
+                'data.new_division_name' => __('validation.required', ['attribute' => __('rekrutmen::livewire/public-request-man-power-form.fields.new_division_name')]),
+            ]);
+        }
+
+        $division = Division::withTrashed()
+            ->whereRaw('LOWER(TRIM(name)) = ?', [Str::lower($name)])
+            ->orderBy('id')
+            ->firstOrCreate(
+                ['company_id' => $companyId],
+                ['name' => $name, 'is_active' => true],
+            );
+
+        if ($division->trashed() || ! $division->is_active) {
+            throw ValidationException::withMessages([
+                'data.new_division_name' => __('rekrutmen::livewire/public-request-man-power-form.errors.division_name_unavailable'),
+            ]);
+        }
+
+        return $division;
     }
 
     protected function getFormActions(): array
