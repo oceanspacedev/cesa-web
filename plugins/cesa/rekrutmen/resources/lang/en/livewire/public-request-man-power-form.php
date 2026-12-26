@@ -37,6 +37,7 @@ return [
         'tanggal_pengajuan'          => 'Submission Date',
         'divisi'                     => 'Division',
         'division_id'                => 'Division',
+        'new_division_name'          => 'New Division Name',
         'company_id'                 => 'Business Entity',
         'posisi_dibutuhkan'          => 'Requested Position',
         'lokasi_penempatan'          => 'Placement Location',
@@ -59,12 +60,16 @@ return [
         'requirements_kualifikasi'   => 'Required education, experience, and skills...',
         'job_description'            => 'Job duties and responsibilities for the requested position...',
         'keterangan'                 => 'Additional relevant information (optional)',
+        'new_division_name'          => 'Example: Finance',
     ],
     'helper_texts' => [
         'nama_karyawan_replacement' => 'For replacement requests, enter the name of the employee being replaced.',
+        'new_division_name'         => 'The new division is saved when the request is submitted successfully.',
     ],
     'actions' => [
-        'submit' => 'Submit Request',
+        'submit'                   => 'Submit Request',
+        'create_division'          => 'Add division',
+        'select_existing_division' => 'Choose from list',
     ],
     'pagination' => [
         'single_page' => 'Page :current of :total',
@@ -84,6 +89,9 @@ return [
         'system'                             => 'A system error occurred. Please try again.',
         'recaptcha_required'                 => 'reCAPTCHA verification is required.',
         'recaptcha_failed'                   => 'reCAPTCHA verification failed. Please try again.',
+        'company_unavailable'                => 'Choose an active business entity.',
+        'division_unavailable'               => 'Choose an active division of the selected business entity.',
+        'division_name_unavailable'          => 'A division with this name exists but is inactive. Contact an admin or use another name.',
     ],
     'common' => [
         'not_available' => '—',

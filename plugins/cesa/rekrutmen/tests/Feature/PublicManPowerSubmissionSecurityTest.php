@@ -1,11 +1,16 @@
 <?php
 
 use Cesa\Rekrutmen\Enums\RequestManPowerStatus;
+use Cesa\Rekrutmen\Livewire\PublicRequestManPowerForm;
 use Cesa\Rekrutmen\Models\Division;
 use Cesa\Rekrutmen\Models\RequestManPower;
+use Filament\Actions\Testing\TestAction;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
+use Livewire\Features\SupportTesting\Testable;
+use Livewire\Livewire;
 use Webkul\Support\Models\Company;
 
 beforeEach(function (): void {
@@ -119,4 +124,181 @@ it('requires and verifies recaptcha on the public manpower endpoint', function (
         ->assertUnprocessable()->assertJsonValidationErrors('recaptcha_token');
 
     expect(RequestManPower::query()->count())->toBe(0);
+});
+
+function manPowerFormFilledWith(array $payload): Testable
+{
+    return Livewire::test(PublicRequestManPowerForm::class)
+        ->fillForm(Arr::except($payload, ['division_id']));
+}
+
+function createDivisionAction(): TestAction
+{
+    return TestAction::make('createDivision')->schemaComponent('division_id');
+}
+
+it('switches between choosing and adding a division only after a company is chosen', function (): void {
+    $emptyCompany = Company::factory()->create(['is_active' => true, 'currency_id' => null]);
+
+    Livewire::test(PublicRequestManPowerForm::class)
+        ->assertDontSeeText(__('rekrutmen::livewire/public-request-man-power-form.actions.create_division'))
+        ->set('data.company_id', $emptyCompany->id)
+        ->assertActionVisible(createDivisionAction())
+        ->assertSeeText(__('rekrutmen::livewire/public-request-man-power-form.actions.create_division'))
+        ->callAction(createDivisionAction())
+        ->assertSet('isCreatingDivision', true)
+        ->assertFormFieldHidden('division_id')
+        ->assertFormFieldVisible('new_division_name')
+        ->set('data.new_division_name', 'Keuangan')
+        ->callAction(TestAction::make('selectExistingDivision')->schemaComponent('new_division_name'))
+        ->assertSet('isCreatingDivision', false)
+        ->assertSet('data.new_division_name', null)
+        ->assertFormFieldVisible('division_id')
+        ->callAction(createDivisionAction())
+        ->set('data.new_division_name', 'Keuangan')
+        ->set('data.company_id', $this->company->id)
+        ->assertSet('isCreatingDivision', false)
+        ->assertSet('data.new_division_name', null)
+        ->assertSet('data.division_id', null)
+        ->assertSet('data.company_id', $this->company->id);
+
+    expect(Division::query()->count())->toBe(1);
+});
+
+it('creates a missing division together with the manpower request', function (): void {
+    manPowerFormFilledWith($this->payload)
+        ->callAction(createDivisionAction())
+        ->set('data.new_division_name', "  Keuangan \t  Pajak ")
+        ->call('submit')
+        ->assertHasNoErrors();
+
+    $division = Division::query()->where('name', 'Keuangan Pajak')->sole();
+    $request = RequestManPower::query()->sole();
+
+    expect($division->company_id)->toBe($this->company->id)
+        ->and($division->is_active)->toBeTrue()
+        ->and($division->creator_id)->toBeNull()
+        ->and($request->division_id)->toBe($division->id)
+        ->and($request->company_id)->toBe($this->company->id)
+        ->and($request->divisi)->toBe('Keuangan Pajak');
+});
+
+it('uses one division when two applicants have already started adding the same name', function (): void {
+    $first = manPowerFormFilledWith($this->payload)
+        ->callAction(createDivisionAction())
+        ->set('data.new_division_name', 'Layanan Pelanggan');
+    $second = manPowerFormFilledWith([...$this->payload, 'email_address' => 'melati@example.com'])
+        ->callAction(createDivisionAction())
+        ->set('data.new_division_name', '  layanan   PELANGGAN ');
+
+    $first->call('submit')->assertHasNoErrors();
+    $second->call('submit')->assertHasNoErrors();
+
+    $division = Division::query()->where('name', 'Layanan Pelanggan')->sole();
+
+    expect(Division::query()->count())->toBe(2)
+        ->and(RequestManPower::query()->where('division_id', $division->id)->count())->toBe(2);
+});
+
+it('reuses an active division of the chosen company regardless of case', function (): void {
+    $otherCompany = Company::factory()->create(['is_active' => true, 'currency_id' => null]);
+    Division::query()->create(['name' => 'Keuangan', 'company_id' => $otherCompany->id, 'is_active' => true]);
+
+    manPowerFormFilledWith($this->payload)
+        ->callAction(createDivisionAction())
+        ->set('data.new_division_name', ' teknologi   INFORMASI ')
+        ->call('submit')
+        ->assertHasNoErrors();
+
+    expect(RequestManPower::query()->sole()->division_id)->toBe($this->division->id)
+        ->and(Division::query()->where('company_id', $this->company->id)->count())->toBe(1);
+
+    manPowerFormFilledWith($this->payload)
+        ->callAction(createDivisionAction())
+        ->set('data.new_division_name', 'keuangan')
+        ->call('submit')
+        ->assertHasNoErrors();
+
+    $createdDivision = Division::query()->where('company_id', $this->company->id)->where('name', 'keuangan')->sole();
+
+    expect(RequestManPower::query()->latest('id')->first()->division_id)->toBe($createdDivision->id)
+        ->and(Division::query()->where('company_id', $otherCompany->id)->count())->toBe(1);
+});
+
+it('rejects unusable new division names without writing anything', function (string $name, ?string $existingState): void {
+    if ($existingState !== null) {
+        $existing = Division::query()->create(['name' => 'Gudang', 'company_id' => $this->company->id, 'is_active' => $existingState !== 'inactive']);
+
+        if ($existingState === 'deleted') {
+            $existing->delete();
+        }
+    }
+
+    $divisionCount = Division::withTrashed()->count();
+
+    manPowerFormFilledWith($this->payload)
+        ->callAction(createDivisionAction())
+        ->set('data.new_division_name', $name)
+        ->call('submit')
+        ->assertHasErrors('data.new_division_name');
+
+    expect(RequestManPower::query()->count())->toBe(0)
+        ->and(Division::withTrashed()->count())->toBe($divisionCount);
+})->with([
+    'blank'           => ['   ', null],
+    'too long'        => [str_repeat('a', 256), null],
+    'inactive match'  => [' gudang ', 'inactive'],
+    'deleted match'   => ['GUDANG', 'deleted'],
+]);
+
+it('does not create a division when the chosen company becomes unavailable', function (): void {
+    $component = manPowerFormFilledWith($this->payload)
+        ->callAction(createDivisionAction())
+        ->set('data.new_division_name', 'Keuangan');
+
+    $this->company->update(['is_active' => false]);
+
+    $component->call('submit')->assertHasErrors('data.company_id');
+
+    expect(RequestManPower::query()->count())->toBe(0)
+        ->and(Division::query()->count())->toBe(1);
+});
+
+it('verifies recaptcha before creating a new division', function (): void {
+    config([
+        'rekrutmen.security.recaptcha.enabled'    => true,
+        'rekrutmen.security.recaptcha.site_key'   => 'test-site-key',
+        'rekrutmen.security.recaptcha.secret_key' => 'test-secret-key',
+    ]);
+    Http::fake(['www.google.com/recaptcha/api/siteverify' => Http::response(['success' => false])]);
+
+    manPowerFormFilledWith([...$this->payload, 'recaptcha_token' => 'invalid-token'])
+        ->callAction(createDivisionAction())
+        ->set('data.new_division_name', 'Keuangan')
+        ->call('submit')
+        ->assertHasErrors('data.recaptcha_token');
+
+    expect(RequestManPower::query()->count())->toBe(0)
+        ->and(Division::query()->count())->toBe(1);
+});
+
+it('keeps submitting with an existing division and rejects one from another company', function (): void {
+    $otherCompany = Company::factory()->create(['is_active' => true, 'currency_id' => null]);
+    $foreignDivision = Division::query()->create(['name' => 'Legal', 'company_id' => $otherCompany->id, 'is_active' => true]);
+
+    manPowerFormFilledWith($this->payload)
+        ->set('data.division_id', $foreignDivision->id)
+        ->call('submit')
+        ->assertHasErrors('data.division_id')
+        ->assertSet('data.company_id', $this->company->id);
+
+    expect(RequestManPower::query()->count())->toBe(0);
+
+    manPowerFormFilledWith($this->payload)
+        ->set('data.division_id', $this->division->id)
+        ->call('submit')
+        ->assertHasNoErrors();
+
+    expect(RequestManPower::query()->sole()->division_id)->toBe($this->division->id)
+        ->and(Division::query()->count())->toBe(2);
 });
